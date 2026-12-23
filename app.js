@@ -1,6 +1,6 @@
 (() => {
   const STORAGE_KEY = "dce_state_v1";
-  const VOICE_PROFILE_VERSION = 3;
+  const VOICE_PROFILE_VERSION = 4;
   const synth = window.speechSynthesis || null;
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -9,14 +9,23 @@
   const SPEEDS = [0.8, 0.9, 1.0, 1.15];
   const REPEAT_MODES = ["off", "all", "one"];
 
+  // Reusable HTML5 Audio elements (required so Android/iOS autoplay next turn seamlessly!)
+  const playerAudio = new Audio();
+  playerAudio.preload = "auto";
+  const preloadAudio = new Audio();
+  preloadAudio.preload = "auto";
+  const sfxAudio = new Audio();
+  sfxAudio.preload = "auto";
+
   let catalog = null;
   let currentEp = null;
+  let currentAudioManifest = null; // null => fallback to browser TTS
   let currentIdx = -1;
   let isPlaying = false;
   let blindMode = false;
   let showKorean = true;
   let speedIdx = 2; // 1.0x
-  let repeatMode = "off"; // "off" | "all" | "one"
+  let repeatMode = "all"; // "off" | "all" | "one"
   let loopCount = 0;
   let playToken = 0;
   let pauseTimer = null;
@@ -48,6 +57,7 @@
     btnTestJamie: $("btn-test-jamie"),
     shadowMode: $("shadow-mode"),
     tonePreset: $("tone-preset"),
+    voiceHint: $("voice-hint"),
     ttsNotice: $("tts-notice"),
     vocabDrawer: $("vocab-drawer"),
     vocabTermTitle: $("vocab-term-title"),
@@ -130,17 +140,14 @@
     applyTheme(theme);
   }
 
-  // --- Strict Male (Alex) + Female (Jamie) Young 20s Voice Matcher ---
-  // Note: Always use word boundaries (\bMale\b / \bFemale\b) so "Female" never matches "Male".
+  // --- Browser TTS Fallback Voice Matching ---
   const NOVELTY_RE = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Fred|Good News|Jester|Junior|Kathy|Organ|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox|eSpeak|Compact|Flo|Grandma|Grandpa|Eddy|Sandy|Shelley|Rocko/i;
   const PREMIUM_QUALITY_RE = /Online \(Natural\)|Natural|Neural|Enhanced|Premium|Siri/i;
-
   const YOUNG_MALE_RE = /\b(Andrew|Evan|Brian|Nathan|Aaron|Ryan|Liam|Christopher|Guy|Steffan|Connor|William|Eric|Davis|Jason|Tony|Roger|Sam|Mitchell|Oliver)\b|en-us-x-iom|en-us-x-iol|en-us-x-tpd|en-gb-x-rjs|en-gb-x-gbd|en-gb-x-gbg/i;
   const OTHER_MALE_RE = /\bMale\b|\b(Daniel|Arthur|Matthew|Alex|Jamie|George|Reed|Tom|David|Mark|Bruce|Richard|Gordon|Malcolm|Rishi|Lee|Martin|Prabhat|Ravi)\b/i;
   const OLDER_MALE_RE = /\b(David|Mark|Bruce|Richard|Gordon|Malcolm)\b/i;
-
   const YOUNG_FEMALE_RE = /\b(Ava|Zoe|Emma|Aria|Jenny|Nicky|Sonia|Libby|Clara|Natasha|Allison|Chloe|Ana|Michelle|Ashley|Amber|Sara|Jane|Nancy|Cora|Maisie|Molly|Neerja)\b|en-us-x-sfg|en-us-x-tpf|en-us-x-tpc|en-us-x-iob|en-us-x-iog|en-gb-x-gba|en-gb-x-gbc/i;
-  const OTHER_FEMALE_RE = /\bFemale\b|Google US English|\b(Samantha|Serena|Karen|Moira|Tessa|Kate|Stephanie|Susan|Hazel|Fiona|Zira|Victoria|Catherine|Martha|Veena|Heera|Emily|Libby|Sonia)\b/i;
+  const OTHER_FEMALE_RE = /\bFemale\b|Google US English|\b(Samantha|Serena|Karen|Moira|Tessa|Kate|Stephanie|Susan|Hazel|Fiona|Zira|Victoria|Catherine|Martha|Veena|Heera|Emily)\b/i;
   const OLDER_FEMALE_RE = /\b(Zira|Victoria|Agnes|Vicki|Princess)\b/i;
 
   function classifyGender(name) {
@@ -173,7 +180,6 @@
     let s = baseLangScore(v);
     if (g === "male") s += 100;
     else if (g === "female") s -= 150;
-
     if (YOUNG_MALE_RE.test(name)) s += 35;
     else if (OTHER_MALE_RE.test(name)) s += 18;
     if (OLDER_MALE_RE.test(name)) s -= 18;
@@ -186,7 +192,6 @@
     let s = baseLangScore(v);
     if (g === "female") s += 100;
     else if (g === "male") s -= 150;
-
     if (YOUNG_FEMALE_RE.test(name)) s += 35;
     else if (/\bFemale\b/i.test(name)) s += 26;
     else if (OTHER_FEMALE_RE.test(name)) s += 20;
@@ -195,10 +200,7 @@
   }
 
   function populateVoices() {
-    if (!synth) {
-      showNotice("이 브라우저는 음성 합성을 지원하지 않습니다. Chrome, Safari 또는 Edge에서 열어주세요.");
-      return;
-    }
+    if (!synth) return;
     const all = synth.getVoices() || [];
     const enOnly = all.filter((v) => /^en/i.test(v.lang));
     const pool = (enOnly.length ? enOnly : all).filter((v) => !NOVELTY_RE.test(v.name));
@@ -207,9 +209,7 @@
       .sort((a, b) => Math.max(scoreYoungMale(b), scoreYoungFemale(b)) - Math.max(scoreYoungMale(a), scoreYoungFemale(a)));
 
     if (!voices.length) return;
-    hideNotice();
 
-    // Pick best young 20s male (Alex) and guaranteed distinct young 20s female (Jamie)
     let bestMaleIdx = 0;
     let bestMaleScore = -Infinity;
     voices.forEach((v, i) => {
@@ -225,7 +225,6 @@
       if (sc > bestFemaleScore) { bestFemaleScore = sc; bestFemaleIdx = i; }
     });
 
-    // Reset older cached voice selections once so the new Male+Female default takes effect immediately
     const useSaved = savedState.prefs.voiceProfileVersion === VOICE_PROFILE_VERSION;
     if (!useSaved) {
       savedState.prefs.voiceProfileVersion = VOICE_PROFILE_VERSION;
@@ -294,24 +293,92 @@
     }
   }
 
-  // --- Speech Engine ---
+  // --- Media Session (Android/iOS Lock Screen & Earbuds Controls) ---
+  function updateMediaSession(ep, lineIdx) {
+    if (!("mediaSession" in navigator) || !ep) return;
+    try {
+      const line = ep.script[lineIdx];
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `EP.${String(ep.number).padStart(2, "0")} ${ep.titleEn}`,
+        artist: line ? `${line.speaker} (${line.speaker === "Alex" ? "20s Male" : "20s Female"}) · Daily Circuit English` : "Alex & Jamie",
+        album: ep.titleKo
+      });
+      navigator.mediaSession.setActionHandler("play", () => {
+        if (!isPlaying) speakLine(currentIdx >= 0 ? currentIdx : 0, true);
+      });
+      navigator.mediaSession.setActionHandler("pause", () => stopAll("일시정지됨"));
+      navigator.mediaSession.setActionHandler("previoustrack", () => {
+        speakLine(Math.max(0, currentIdx <= 0 ? 0 : currentIdx - 1), true);
+      });
+      navigator.mediaSession.setActionHandler("nexttrack", () => {
+        speakLine(Math.min(ep.script.length - 1, currentIdx + 1), true);
+      });
+    } catch (_) {}
+  }
+
+  // --- Unified Audio Engine (Real Studio Neural MP3 Primary + Web Speech Fallback) ---
   function clearTimers() {
     if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
     if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
   }
 
-  function cancelSpeech() {
+  function cancelAllAudio() {
     playToken++;
     clearTimers();
+    playerAudio.onended = null;
+    playerAudio.onerror = null;
+    try { playerAudio.pause(); } catch (_) {}
+    try { sfxAudio.pause(); } catch (_) {}
     if (synth && (synth.speaking || synth.pending)) {
       try { synth.cancel(); } catch (_) {}
+    }
+  }
+
+  function hasMp3ForLine(idx) {
+    return Boolean(
+      currentAudioManifest &&
+      Array.isArray(currentAudioManifest.lines) &&
+      currentAudioManifest.lines[idx]
+    );
+  }
+
+  function scheduleNextStep(idx, myToken) {
+    if (myToken !== playToken || !isPlaying || !currentEp) return;
+    const lines = currentEp.script;
+    const shadow = els.shadowMode.value;
+    const shadowDelay = shadow === "shadow2" ? 2500 : shadow === "shadow4" ? 4500 : 320;
+
+    if (repeatMode === "one") {
+      const oneDelay = Math.max(shadowDelay, 1600);
+      updatePlayerUI(idx, true, `🔂 따라 말해 보세요... (${(oneDelay / 1000).toFixed(1)}초 후 반복)`);
+      pauseTimer = setTimeout(() => {
+        if (myToken === playToken && isPlaying) speakLine(idx, false);
+      }, oneDelay);
+      return;
+    }
+
+    if (idx + 1 < lines.length) {
+      if (shadowDelay > 1000) {
+        updatePlayerUI(idx, true, `🗣 따라 말해 보세요... (${(shadowDelay / 1000).toFixed(1)}초)`);
+      }
+      pauseTimer = setTimeout(() => {
+        if (myToken !== playToken || !isPlaying) return;
+        speakLine(idx + 1, false);
+      }, shadowDelay);
+    } else if (repeatMode === "all") {
+      loopCount++;
+      updatePlayerUI(idx, true, `🔁 에피소드 처음부터 다시 반복합니다... (${loopCount + 1}회차)`);
+      pauseTimer = setTimeout(() => {
+        if (myToken === playToken && isPlaying) speakLine(0, false);
+      }, 1300);
+    } else {
+      stopAll("✓ 전체 청취 완료! 하단 '🔁 반복'으로 무한 청취하거나 퀴즈를 풀어보세요.");
     }
   }
 
   function buildUtterance(text, speaker) {
     const utt = new SpeechSynthesisUtterance(text);
     utt.lang = "en-US";
-
     const preset = els.tonePreset ? els.tonePreset.value : "youthful";
     const baseRate = SPEEDS[speedIdx];
     const isJamie = speaker === "Jamie";
@@ -331,58 +398,50 @@
     const jamieGender = selectedVoice ? classifyGender(selectedVoice.name) : "unknown";
 
     if (sameVoice || (isJamie && jamieGender !== "female")) {
-      // Clear male/female pitch separation when OS exposes only 1 voice or lacks an explicit female voice
       utt.pitch = isJamie ? 1.24 : 0.90;
-      utt.rate = Math.min(1.4, baseRate * (preset === "bright" ? 1.05 : 1.02));
-    } else if (preset === "youthful") {
-      // Subtle youthful 20s warmth & crisp conversational cadence
-      utt.pitch = isNeural ? (isJamie ? 1.04 : 1.00) : (isJamie ? 1.08 : 1.00);
-      utt.rate = Math.min(1.4, baseRate * (isJamie ? 1.04 : 1.02));
+      utt.rate = Math.min(1.4, baseRate * 1.02);
     } else if (preset === "bright") {
       utt.pitch = isNeural ? (isJamie ? 1.08 : 1.04) : (isJamie ? 1.14 : 1.05);
       utt.rate = Math.min(1.4, baseRate * 1.06);
+    } else if (preset === "youthful") {
+      utt.pitch = isNeural ? (isJamie ? 1.04 : 1.00) : (isJamie ? 1.08 : 1.00);
+      utt.rate = Math.min(1.4, baseRate * (isJamie ? 1.04 : 1.02));
     } else {
       utt.pitch = 1.0;
       utt.rate = baseRate;
     }
-
     return utt;
   }
 
-  function speakShortPhrase(text, speaker = "Alex") {
-    if (!synth) {
-      showNotice("이 브라우저는 음성 재생을 지원하지 않습니다.");
+  function playMp3Clip(url, fallbackText, fallbackSpeaker = "Jamie") {
+    cancelAllAudio();
+    isPlaying = false;
+    updatePlayerUI(currentIdx, false, `발음 재생: "${fallbackText}"`);
+    if (url) {
+      sfxAudio.src = url;
+      sfxAudio.playbackRate = SPEEDS[speedIdx];
+      sfxAudio.play().catch(() => speakShortPhraseFallback(fallbackText, fallbackSpeaker));
       return;
     }
+    speakShortPhraseFallback(fallbackText, fallbackSpeaker);
+  }
+
+  function speakShortPhraseFallback(text, speaker = "Alex") {
+    if (!synth) return;
     if (!voices.length) populateVoices();
-    const wasActive = synth.speaking || synth.pending;
-    cancelSpeech();
-    isPlaying = false;
-    updatePlayerUI(currentIdx, false, `발음 재생: "${text}"`);
     const utt = buildUtterance(text, speaker);
-    if (wasActive && !isIOS) {
-      setTimeout(() => synth.speak(utt), 60);
-    } else {
-      synth.speak(utt);
-    }
+    synth.speak(utt);
   }
 
   function speakLine(idx, fromUserGesture = false) {
     if (!currentEp) return;
-    if (!synth) {
-      showNotice("이 브라우저는 음성 합성을 지원하지 않습니다. Chrome, Safari 또는 Edge에서 열어주세요.");
-      return;
-    }
     const lines = currentEp.script;
     if (idx < 0 || idx >= lines.length) {
       stopAll("✓ 전체 청취 완료! '퀴즈 · 내 한 줄' 탭에서 1분 체크해 보세요.");
       return;
     }
 
-    if (!voices.length) populateVoices();
-
-    const wasActive = synth.speaking || synth.pending;
-    cancelSpeech();
+    cancelAllAudio();
     const myToken = playToken;
     currentIdx = idx;
     isPlaying = true;
@@ -391,86 +450,103 @@
     const card = document.getElementById(`line-${idx}`);
     if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
 
-    const loopBadge = repeatMode === "all" && loopCount > 0 ? ` · 🔁 ${loopCount + 1}회차` : (repeatMode === "one" ? " · 🔂 반복" : "");
-    updatePlayerUI(idx, true, `${item.speaker} 말하는 중... (${SPEEDS[speedIdx]}x${loopBadge})`);
+    const roleTag = item.speaker === "Alex" ? "Alex (남)" : "Jamie (여)";
+    const loopBadge = repeatMode === "all" && loopCount > 0
+      ? ` · 🔁 ${loopCount + 1}회차`
+      : (repeatMode === "one" ? " · 🔂 반복" : "");
+
+    updateMediaSession(currentEp, idx);
+
+    // 1) Primary: Real Studio Neural MP3 Audio (100% consistent 20s Male Andrew + 20s Female Ava on Android/iOS/PC)
+    if (hasMp3ForLine(idx)) {
+      const mp3Url = currentAudioManifest.lines[idx];
+      updatePlayerUI(idx, true, `🎙 ${roleTag} 말하는 중... (${SPEEDS[speedIdx]}x${loopBadge})`);
+
+      // Preload next line in background for gapless podcast feel
+      const nextIdx = idx + 1 < lines.length ? idx + 1 : (repeatMode === "all" ? 0 : -1);
+      if (nextIdx >= 0 && hasMp3ForLine(nextIdx)) {
+        preloadAudio.src = currentAudioManifest.lines[nextIdx];
+      }
+
+      playerAudio.src = mp3Url;
+      playerAudio.playbackRate = SPEEDS[speedIdx];
+      playerAudio.preservesPitch = true;
+
+      playerAudio.onended = () => {
+        if (myToken !== playToken || !isPlaying) return;
+        scheduleNextStep(idx, myToken);
+      };
+
+      playerAudio.onerror = () => {
+        if (myToken !== playToken || !isPlaying) return;
+        // Fallback smoothly to browser TTS if MP3 fails to load
+        speakLineWithWebSpeech(idx, myToken, roleTag, loopBadge, fromUserGesture);
+      };
+
+      playerAudio.play().then(() => {
+        if (myToken !== playToken) return;
+        hideNotice();
+      }).catch(() => {
+        if (myToken !== playToken) return;
+        speakLineWithWebSpeech(idx, myToken, roleTag, loopBadge, fromUserGesture);
+      });
+      return;
+    }
+
+    // 2) Fallback: Browser Web Speech API
+    speakLineWithWebSpeech(idx, myToken, roleTag, loopBadge, fromUserGesture);
+  }
+
+  function speakLineWithWebSpeech(idx, myToken, roleTag, loopBadge, fromUserGesture) {
+    if (!synth) {
+      isPlaying = false;
+      showNotice("오디오를 재생할 수 없습니다. 잠시 후 새로고침해 주세요.");
+      updatePlayerUI(idx, false, "재생 불가");
+      return;
+    }
+    if (!voices.length) populateVoices();
+    const item = currentEp.script[idx];
+    updatePlayerUI(idx, true, `${roleTag} 말하는 중... (${SPEEDS[speedIdx]}x${loopBadge})`);
 
     const launch = () => {
       if (myToken !== playToken || !isPlaying) return;
       const utt = buildUtterance(item.en, item.speaker);
-
       utt.onstart = () => {
         if (myToken !== playToken) return;
         hideNotice();
-        updatePlayerUI(idx, true, `${item.speaker} 말하는 중... (${SPEEDS[speedIdx]}x${loopBadge})`);
         if (isDesktopChrome) {
           keepAliveTimer = setInterval(() => {
             if (synth.speaking && !synth.paused) synth.resume();
           }, 9000);
         }
       };
-
       utt.onend = () => {
         if (myToken !== playToken || !isPlaying) return;
         clearTimers();
-        const shadow = els.shadowMode.value;
-        const shadowDelay = shadow === "shadow2" ? 2500 : shadow === "shadow4" ? 4500 : 350;
-
-        if (repeatMode === "one") {
-          const oneDelay = Math.max(shadowDelay, 1600);
-          updatePlayerUI(idx, true, `🔂 따라 말해 보세요... (${(oneDelay / 1000).toFixed(1)}초 후 반복)`);
-          pauseTimer = setTimeout(() => {
-            if (myToken === playToken && isPlaying) speakLine(idx, false);
-          }, oneDelay);
-          return;
-        }
-
-        if (idx + 1 < lines.length) {
-          if (shadowDelay > 1000) {
-            updatePlayerUI(idx, true, `🗣 따라 말해 보세요... (${(shadowDelay / 1000).toFixed(1)}초)`);
-          }
-          pauseTimer = setTimeout(() => {
-            if (myToken !== playToken || !isPlaying) return;
-            speakLine(idx + 1, false);
-          }, shadowDelay);
-        } else if (repeatMode === "all") {
-          loopCount++;
-          updatePlayerUI(idx, true, `🔁 에피소드 처음부터 다시 반복합니다... (${loopCount + 1}회차)`);
-          pauseTimer = setTimeout(() => {
-            if (myToken === playToken && isPlaying) speakLine(0, false);
-          }, 1400);
-        } else {
-          stopAll("✓ 전체 청취 완료! 하단 '🔁 반복'으로 무한 청취하거나 퀴즈를 풀어보세요.");
-        }
+        scheduleNextStep(idx, myToken);
       };
-
       utt.onerror = (ev) => {
         if (myToken !== playToken) return;
         if (ev.error === "canceled" || ev.error === "interrupted") return;
         clearTimers();
         isPlaying = false;
-        showNotice(`음성 재생 중 오류가 발생했습니다 (${ev.error || "unknown"}). 기기 무음 모드를 확인하거나 다시 눌러보세요.`);
         updatePlayerUI(idx, false, "재생 오류 — 다시 시도해 주세요");
       };
-
       try {
         if (!isIOS && synth.paused) synth.resume();
         synth.speak(utt);
       } catch (_) {
         isPlaying = false;
-        showNotice("브라우저 음성 재생을 시작할 수 없습니다.");
         updatePlayerUI(idx, false, "재생 실패");
       }
     };
 
-    if (wasActive && !isIOS) {
-      setTimeout(launch, fromUserGesture ? 55 : 65);
-    } else {
-      launch();
-    }
+    if (!isIOS && !fromUserGesture) setTimeout(launch, 50);
+    else launch();
   }
 
   function stopAll(msg) {
-    cancelSpeech();
+    cancelAllAudio();
     isPlaying = false;
     updatePlayerUI(currentIdx, false, msg || "정지됨");
   }
@@ -487,6 +563,32 @@
     els.playLabel.textContent = playing ? "일시정지" : (idx >= 0 && idx < total - 1 ? "이어 듣기" : "듣기");
     els.eqBars.classList.toggle("playing", playing);
     if (note) els.statusText.textContent = note;
+  }
+
+  // --- Load Real MP3 Manifest for Episode ---
+  async function loadAudioManifest(epId) {
+    currentAudioManifest = null;
+    try {
+      const res = await fetch(`audio/${epId}/manifest.json`, { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.lines) && data.lines.length > 0) {
+          currentAudioManifest = data;
+        }
+      }
+    } catch (_) {
+      currentAudioManifest = null;
+    }
+
+    if (els.voiceHint) {
+      if (currentAudioManifest) {
+        els.voiceHint.innerHTML =
+          "🎙 <strong>AI 스튜디오 성우 MP3 적용됨</strong> — <strong>Alex (Andrew · 20대 남)</strong> &amp; <strong>Jamie (Ava · 20대 여)</strong> 실제 고음질 MP3로 Android·iPhone·PC 어디서나 동일하게 재생됩니다. (아래 목소리 선택은 MP3 미생성 회차용 보조 설정입니다)";
+      } else {
+        els.voiceHint.innerHTML =
+          "✨ 오디오 파일이 생성 중인 회차는 브라우저 기본 음성으로 재생됩니다. 잠시 후 새로고침하시면 20대 남녀 스튜디오 MP3로 자동 전환됩니다.";
+      }
+    }
   }
 
   // --- Rendering ---
@@ -543,11 +645,11 @@
     els.vocabDrawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  function renderEpisode(ep) {
+  async function renderEpisode(ep) {
     currentEp = ep;
     currentIdx = -1;
     loopCount = 0;
-    stopAll("재생 버튼을 누르거나 대사를 탭하세요");
+    stopAll("오디오 준비 중...");
 
     els.epBadge.textContent = `EP.${String(ep.number).padStart(2, "0")}`;
     els.epCategory.textContent = ep.category;
@@ -584,7 +686,7 @@
             <div class="line-top">
               <div>
                 <span class="speaker-name">${escapeHtml(line.speaker)}</span>
-                <span class="speaker-role">${isAlex ? "20s Male · " : "20s Female · "}${escapeHtml(line.role)}</span>
+                <span class="speaker-role">${isAlex ? "20s 남 · " : "20s 여 · "}${escapeHtml(line.role)}</span>
               </div>
               <div class="line-actions">
                 <button type="button" class="small-btn btn-peek hidden">살짝 보기</button>
@@ -645,7 +747,10 @@
         <p><strong>${escapeHtml(v.meaning)}</strong></p>
         <p class="muted-note">${escapeHtml(v.tip)}</p>
       `;
-      box.querySelector("button").addEventListener("click", () => speakShortPhrase(v.term, "Jamie"));
+      box.querySelector("button").addEventListener("click", () => {
+        const mp3 = currentAudioManifest && currentAudioManifest.vocab && currentAudioManifest.vocab[v.term.toLowerCase()];
+        playMp3Clip(mp3, v.term, "Jamie");
+      });
       els.vocabList.appendChild(box);
     });
 
@@ -708,7 +813,14 @@
     els.btnMarkDone.textContent = savedState.completed[ep.id] ? "✅ 학습 완료됨 (해제)" : "✅ 학습 완료 체크";
 
     renderEpisodeStrip();
-    updatePlayerUI(-1, false, "재생 버튼을 눌러 바로 들어보세요");
+    await loadAudioManifest(ep.id);
+    updatePlayerUI(
+      -1,
+      false,
+      currentAudioManifest
+        ? "🎙 AI 성우 준비 완료 (Alex 남 · Jamie 여) — 재생 버튼을 눌러보세요"
+        : "재생 버튼을 눌러 바로 들어보세요"
+    );
   }
 
   function selectEpisode(epId) {
@@ -753,7 +865,7 @@
   els.btnStop.addEventListener("click", () => {
     currentIdx = -1;
     loopCount = 0;
-    stopAll("재생 버튼을 눌러 바로 들어보세요");
+    stopAll(currentAudioManifest ? "🎙 AI 성우 준비 완료 — 재생 버튼을 눌러보세요" : "재생 버튼을 눌러 바로 들어보세요");
   });
 
   els.btnPrev.addEventListener("click", () => {
@@ -773,7 +885,11 @@
   els.btnSpeed.addEventListener("click", () => {
     speedIdx = (speedIdx + 1) % SPEEDS.length;
     els.btnSpeed.textContent = `${SPEEDS[speedIdx]}x`;
-    if (isPlaying && currentIdx >= 0) speakLine(currentIdx, true);
+    if (isPlaying && hasMp3ForLine(currentIdx)) {
+      playerAudio.playbackRate = SPEEDS[speedIdx];
+    } else if (isPlaying && currentIdx >= 0) {
+      speakLine(currentIdx, true);
+    }
   });
 
   els.btnBlind.addEventListener("click", () => {
@@ -798,7 +914,11 @@
 
   els.btnCloseSettings.addEventListener("click", () => els.settingsDrawer.classList.add("hidden"));
   els.btnCloseVocab.addEventListener("click", () => els.vocabDrawer.classList.add("hidden"));
-  els.btnSpeakVocab.addEventListener("click", () => speakShortPhrase(els.vocabTermTitle.textContent, "Jamie"));
+  els.btnSpeakVocab.addEventListener("click", () => {
+    const term = els.vocabTermTitle.textContent;
+    const mp3 = currentAudioManifest && currentAudioManifest.vocab && currentAudioManifest.vocab[term.toLowerCase()];
+    playMp3Clip(mp3, term, "Jamie");
+  });
 
   els.voiceAlex.addEventListener("change", () => {
     const v = voices[Number(els.voiceAlex.value)];
@@ -811,11 +931,26 @@
   els.tonePreset.addEventListener("change", () => {
     savedState.prefs.tonePreset = els.tonePreset.value;
     persistState();
-    if (isPlaying && currentIdx >= 0) speakLine(currentIdx, true);
+    if (isPlaying && currentIdx >= 0 && !hasMp3ForLine(currentIdx)) speakLine(currentIdx, true);
   });
 
-  els.btnTestAlex.addEventListener("click", () => speakShortPhrase("Hey! I'm Alex—let's break down today's circuit design tip together.", "Alex"));
-  els.btnTestJamie.addEventListener("click", () => speakShortPhrase("Hey everyone, I'm Jamie! Ready to level up your engineering English?", "Jamie"));
+  els.btnTestAlex.addEventListener("click", () => {
+    const alexIdx = currentEp ? currentEp.script.findIndex((s) => s.speaker === "Alex") : -1;
+    if (alexIdx >= 0 && hasMp3ForLine(alexIdx)) {
+      playMp3Clip(currentAudioManifest.lines[alexIdx], "Alex preview", "Alex");
+    } else {
+      playMp3Clip("", "Hey! I'm Alex—let's break down today's circuit design tip together.", "Alex");
+    }
+  });
+
+  els.btnTestJamie.addEventListener("click", () => {
+    const jamieIdx = currentEp ? currentEp.script.findIndex((s) => s.speaker === "Jamie") : -1;
+    if (jamieIdx >= 0 && hasMp3ForLine(jamieIdx)) {
+      playMp3Clip(currentAudioManifest.lines[jamieIdx], "Jamie preview", "Jamie");
+    } else {
+      playMp3Clip("", "Hey everyone, I'm Jamie! Ready to level up your engineering English?", "Jamie");
+    }
+  });
 
   els.btnTheme.addEventListener("click", () => {
     const cur = document.documentElement.getAttribute("data-theme");
@@ -840,7 +975,9 @@
   });
 
   els.btnSpeakAnswer.addEventListener("click", () => {
-    if (currentEp) speakShortPhrase(currentEp.writingDrill.sampleAnswer, "Alex");
+    if (!currentEp) return;
+    const mp3 = currentAudioManifest && currentAudioManifest.drillAnswer;
+    playMp3Clip(mp3, currentEp.writingDrill.sampleAnswer, "Alex");
   });
 
   els.btnCopyPost.addEventListener("click", () => {
@@ -867,17 +1004,13 @@
   els.btnMarkDone.addEventListener("click", () => {
     if (!currentEp) return;
     const next = !savedState.completed[currentEp.id];
-    savedState.completed[epIdOrCurrent()] = next;
+    savedState.completed[currentEp.id] = next;
     persistState();
     els.epDonePill.classList.toggle("hidden", !next);
     els.btnMarkDone.textContent = next ? "✅ 학습 완료됨 (해제)" : "✅ 학습 완료 체크";
     renderEpisodeStrip();
     showToast(next ? "🎉 학습 완료로 체크했습니다!" : "학습 완료 체크를 해제했습니다.");
   });
-
-  function epIdOrCurrent() {
-    return currentEp ? currentEp.id : "";
-  }
 
   // Boot
   async function boot() {
@@ -902,14 +1035,14 @@
 
       const hashId = (location.hash || "").replace("#", "");
       const initial = catalog.episodes.find((e) => e.id === hashId) || catalog.episodes[catalog.episodes.length - 1];
-      renderEpisode(initial);
+      await renderEpisode(initial);
     } catch (err) {
       showNotice(`에피소드 데이터를 불러오지 못했습니다: ${err.message}`);
     }
   }
 
   window.addEventListener("beforeunload", () => {
-    if (synth) synth.cancel();
+    cancelAllAudio();
   });
 
   boot();
