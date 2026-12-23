@@ -1,11 +1,13 @@
 (() => {
   const STORAGE_KEY = "dce_state_v1";
+  const VOICE_PROFILE_VERSION = 2;
   const synth = window.speechSynthesis || null;
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const isDesktopChrome = /Chrome/.test(navigator.userAgent) && !/Mobile|Android/.test(navigator.userAgent);
 
   const SPEEDS = [0.8, 0.9, 1.0, 1.15];
+  const REPEAT_MODES = ["off", "all", "one"];
 
   let catalog = null;
   let currentEp = null;
@@ -14,6 +16,8 @@
   let blindMode = false;
   let showKorean = true;
   let speedIdx = 2; // 1.0x
+  let repeatMode = "off"; // "off" | "all" | "one"
+  let loopCount = 0;
   let playToken = 0;
   let pauseTimer = null;
   let keepAliveTimer = null;
@@ -43,6 +47,7 @@
     btnTestAlex: $("btn-test-alex"),
     btnTestJamie: $("btn-test-jamie"),
     shadowMode: $("shadow-mode"),
+    tonePreset: $("tone-preset"),
     ttsNotice: $("tts-notice"),
     vocabDrawer: $("vocab-drawer"),
     vocabTermTitle: $("vocab-term-title"),
@@ -76,6 +81,7 @@
     playLabel: $("play-label"),
     btnNext: $("btn-next"),
     btnStop: $("btn-stop"),
+    btnRepeat: $("btn-repeat"),
     btnSpeed: $("btn-speed"),
     btnBlind: $("btn-blind"),
     btnKr: $("btn-kr"),
@@ -85,7 +91,14 @@
   function loadSavedState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : { completed: {}, notes: {}, drills: {}, quiz: {}, prefs: {} };
+      const parsed = raw ? JSON.parse(raw) : {};
+      return {
+        completed: parsed.completed || {},
+        notes: parsed.notes || {},
+        drills: parsed.drills || {},
+        quiz: parsed.quiz || {},
+        prefs: parsed.prefs || {}
+      };
     } catch {
       return { completed: {}, notes: {}, drills: {}, quiz: {}, prefs: {} };
     }
@@ -117,18 +130,56 @@
     applyTheme(theme);
   }
 
-  // Voices setup
-  function scoreVoice(v) {
-    let s = 0;
+  // --- Young 20s Male & Female Smart Voice Matching ---
+  const NOVELTY_OR_OLD_RE = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Fred|Good News|Jester|Junior|Kathy|Organ|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox|eSpeak|Compact|Flo|Grandma|Grandpa|Eddy|Sandy|Shelley|Rocko/i;
+  const PREMIUM_QUALITY_RE = /Online \(Natural\)|Natural|Neural|Enhanced|Premium|Siri/i;
+  const YOUNG_MALE_TOP_RE = /\b(Andrew|Evan|Brian|Nathan|Aaron|Ryan|Liam|Christopher|Guy|Steffan|Connor|William|Eric|Davis|Jason|Tony)\b|en-us-x-iom|en-us-x-tpd|en-gb-x-rjs/i;
+  const MALE_SOLID_RE = /Google UK English Male|\b(Daniel|Oliver|Arthur|Matthew|Alex|Jamie|George|Reed|Tom)\b|Male/i;
+  const OLDER_MALE_RE = /\b(David|Mark|Bruce|Richard|Gordon|Malcolm)\b/i;
+
+  const YOUNG_FEMALE_TOP_RE = /\b(Ava|Zoe|Emma|Aria|Jenny|Nicky|Sonia|Libby|Clara|Natasha|Allison|Chloe|Ana|Michelle|Ashley|Amber|Sara|Jane|Nancy|Cora)\b|en-us-x-sfg|en-us-x-tpf|en-us-x-iol|en-gb-x-gba/i;
+  const FEMALE_SOLID_RE = /Google US English|Google UK English Female|\b(Samantha|Serena|Karen|Moira|Tessa|Kate|Stephanie|Susan|Hazel|Fiona)\b|Female/i;
+  const OLDER_FEMALE_RE = /\b(Zira|Victoria|Agnes|Vicki|Princess)\b/i;
+
+  function baseLangScore(v) {
     const lang = v.lang || "";
     const name = v.name || "";
-    if (/^en[-_]US$/i.test(lang)) s += 8;
-    else if (/^en[-_]GB$/i.test(lang)) s += 6;
-    else if (/^en/i.test(lang)) s += 3;
-    if (/Natural|Enhanced|Premium|Google US English|Google UK English|Samantha|Daniel|Alex|Aria|Guy|Jenny|Ava|Allison|Nicky|Aaron/i.test(name)) {
-      s += 14;
+    let s = 0;
+    if (/^en[-_]US$/i.test(lang)) s += 12;
+    else if (/^en[-_]GB$/i.test(lang)) s += 10;
+    else if (/^en[-_](AU|CA|IE)/i.test(lang)) s += 7;
+    else if (/^en/i.test(lang)) s += 4;
+    if (PREMIUM_QUALITY_RE.test(name)) s += 26;
+    if (/Google/i.test(name)) s += 10;
+    if (NOVELTY_OR_OLD_RE.test(name)) s -= 60;
+    return s;
+  }
+
+  function scoreYoungMale(v) {
+    const name = v.name || "";
+    let s = baseLangScore(v);
+    if (YOUNG_MALE_TOP_RE.test(name)) s += 42;
+    else if (MALE_SOLID_RE.test(name)) s += 22;
+    else if (OLDER_MALE_RE.test(name)) s += 4;
+
+    if (YOUNG_FEMALE_TOP_RE.test(name) || FEMALE_SOLID_RE.test(name) || OLDER_FEMALE_RE.test(name)) {
+      s -= 55;
     }
-    if (/Compact|eSpeak/i.test(name)) s -= 5;
+    if (OLDER_MALE_RE.test(name)) s -= 16;
+    return s;
+  }
+
+  function scoreYoungFemale(v) {
+    const name = v.name || "";
+    let s = baseLangScore(v);
+    if (YOUNG_FEMALE_TOP_RE.test(name)) s += 42;
+    else if (FEMALE_SOLID_RE.test(name)) s += 24;
+    else if (OLDER_FEMALE_RE.test(name)) s += 4;
+
+    if (YOUNG_MALE_TOP_RE.test(name) || /Male|\b(Daniel|Oliver|Arthur|Matthew|David|Mark)\b/i.test(name)) {
+      s -= 55;
+    }
+    if (OLDER_FEMALE_RE.test(name)) s -= 16;
     return s;
   }
 
@@ -139,19 +190,37 @@
     }
     const all = synth.getVoices() || [];
     const enOnly = all.filter((v) => /^en/i.test(v.lang));
-    voices = (enOnly.length ? enOnly : all).slice().sort((a, b) => scoreVoice(b) - scoreVoice(a));
+    const pool = (enOnly.length ? enOnly : all).filter((v) => !NOVELTY_OR_OLD_RE.test(v.name));
+    voices = (pool.length ? pool : (enOnly.length ? enOnly : all))
+      .slice()
+      .sort((a, b) => Math.max(scoreYoungMale(b), scoreYoungFemale(b)) - Math.max(scoreYoungMale(a), scoreYoungFemale(a)));
 
     if (!voices.length) return;
     hideNotice();
 
-    let defaultAlex = 0;
-    let defaultJamie = voices.length > 1 ? 1 : 0;
+    // Pick best young 20s male (Alex) and young 20s female (Jamie)
+    let bestMaleIdx = 0;
+    let bestMaleScore = -Infinity;
+    voices.forEach((v, i) => {
+      const sc = scoreYoungMale(v);
+      if (sc > bestMaleScore) { bestMaleScore = sc; bestMaleIdx = i; }
+    });
 
-    const maleIdx = voices.findIndex((v) => /Male|Guy|Daniel|Alex|Aaron|David|Arthur|Matthew|Ryan|Brian/i.test(v.name));
-    const femaleIdx = voices.findIndex((v) => /Female|Samantha|Aria|Jenny|Ava|Nicky|Karen|Moira|Zira|Google US English/i.test(v.name));
-    if (maleIdx >= 0 && femaleIdx >= 0 && maleIdx !== femaleIdx) {
-      defaultAlex = maleIdx;
-      defaultJamie = femaleIdx;
+    let bestFemaleIdx = voices.length > 1 ? (bestMaleIdx === 0 ? 1 : 0) : 0;
+    let bestFemaleScore = -Infinity;
+    voices.forEach((v, i) => {
+      if (voices.length > 1 && i === bestMaleIdx) return;
+      const sc = scoreYoungFemale(v);
+      if (sc > bestFemaleScore) { bestFemaleScore = sc; bestFemaleIdx = i; }
+    });
+
+    // Reset stale v1 cached voices once so users automatically receive the new young 20s pairing
+    const useSaved = savedState.prefs.voiceProfileVersion === VOICE_PROFILE_VERSION;
+    if (!useSaved) {
+      savedState.prefs.voiceProfileVersion = VOICE_PROFILE_VERSION;
+      delete savedState.prefs.voiceAlex;
+      delete savedState.prefs.voiceJamie;
+      persistState();
     }
 
     const fillSelect = (select, savedName, fallbackIdx) => {
@@ -159,15 +228,16 @@
       voices.forEach((v, i) => {
         const opt = document.createElement("option");
         opt.value = String(i);
-        opt.textContent = `${v.name} (${v.lang})`;
+        const tag = PREMIUM_QUALITY_RE.test(v.name) ? "★ " : "";
+        opt.textContent = `${tag}${v.name} (${v.lang})`;
         select.appendChild(opt);
       });
-      const savedIdx = savedName ? voices.findIndex((v) => v.name === savedName) : -1;
+      const savedIdx = useSaved && savedName ? voices.findIndex((v) => v.name === savedName) : -1;
       select.value = String(savedIdx >= 0 ? savedIdx : Math.min(fallbackIdx, voices.length - 1));
     };
 
-    fillSelect(els.voiceAlex, savedState.prefs.voiceAlex, defaultAlex);
-    fillSelect(els.voiceJamie, savedState.prefs.voiceJamie, defaultJamie);
+    fillSelect(els.voiceAlex, savedState.prefs.voiceAlex, bestMaleIdx);
+    fillSelect(els.voiceJamie, savedState.prefs.voiceJamie, bestFemaleIdx);
   }
 
   function showNotice(msg) {
@@ -179,7 +249,39 @@
     els.ttsNotice.classList.add("hidden");
   }
 
-  // Speech engine (iOS Safari + Android Chrome + Desktop Chrome safe)
+  // --- Repeat Mode UI ---
+  function updateRepeatUI() {
+    if (repeatMode === "all") {
+      els.btnRepeat.textContent = "🔁 전체";
+      els.btnRepeat.classList.add("active");
+      els.btnRepeat.title = "에피소드 전체 무한 반복 중 (클릭: 한 문장 반복)";
+    } else if (repeatMode === "one") {
+      els.btnRepeat.textContent = "🔂 1문장";
+      els.btnRepeat.classList.add("active");
+      els.btnRepeat.title = "현재 문장 무한 반복 중 (클릭: 반복 끄기)";
+    } else {
+      els.btnRepeat.textContent = "🔁 반복";
+      els.btnRepeat.classList.remove("active");
+      els.btnRepeat.title = "반복 꺼짐 (클릭: 전체 반복)";
+    }
+  }
+
+  function setRepeatMode(mode, notify = false) {
+    repeatMode = REPEAT_MODES.includes(mode) ? mode : "off";
+    savedState.prefs.repeatMode = repeatMode;
+    persistState();
+    updateRepeatUI();
+    if (notify) {
+      const label = repeatMode === "all"
+        ? "🔁 에피소드 전체 반복 켜짐"
+        : repeatMode === "one"
+        ? "🔂 현재 문장 무한 반복 켜짐"
+        : "반복 재생 꺼짐";
+      els.statusText.textContent = label;
+    }
+  }
+
+  // --- Speech Engine ---
   function clearTimers() {
     if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
     if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
@@ -196,17 +298,40 @@
   function buildUtterance(text, speaker) {
     const utt = new SpeechSynthesisUtterance(text);
     utt.lang = "en-US";
-    utt.rate = SPEEDS[speedIdx];
 
+    const preset = els.tonePreset ? els.tonePreset.value : "youthful";
+    const baseRate = SPEEDS[speedIdx];
+    const isJamie = speaker === "Jamie";
+
+    let selectedVoice = null;
     if (voices.length) {
-      const selIdx = speaker === "Jamie" ? Number(els.voiceJamie.value) : Number(els.voiceAlex.value);
+      const selIdx = isJamie ? Number(els.voiceJamie.value) : Number(els.voiceAlex.value);
       if (voices[selIdx]) {
-        utt.voice = voices[selIdx];
-        utt.lang = voices[selIdx].lang || "en-US";
+        selectedVoice = voices[selIdx];
+        utt.voice = selectedVoice;
+        utt.lang = selectedVoice.lang || "en-US";
       }
     }
+
     const sameVoice = !voices.length || els.voiceAlex.value === els.voiceJamie.value;
-    utt.pitch = sameVoice ? (speaker === "Jamie" ? 1.1 : 0.94) : 1.0;
+    const isNeural = selectedVoice && PREMIUM_QUALITY_RE.test(selectedVoice.name);
+
+    if (sameVoice) {
+      // Clear youthful male/female separation when device only exposes 1 voice
+      utt.pitch = isJamie ? 1.15 : 0.93;
+      utt.rate = Math.min(1.4, baseRate * (preset === "bright" ? 1.05 : 1.02));
+    } else if (preset === "youthful") {
+      // Subtle youthful 20s warmth & crisp conversational cadence
+      utt.pitch = isNeural ? (isJamie ? 1.04 : 1.00) : (isJamie ? 1.08 : 1.01);
+      utt.rate = Math.min(1.4, baseRate * (isJamie ? 1.04 : 1.02));
+    } else if (preset === "bright") {
+      utt.pitch = isNeural ? (isJamie ? 1.08 : 1.04) : (isJamie ? 1.14 : 1.05);
+      utt.rate = Math.min(1.4, baseRate * 1.06);
+    } else {
+      utt.pitch = 1.0;
+      utt.rate = baseRate;
+    }
+
     return utt;
   }
 
@@ -251,7 +376,9 @@
     const item = lines[idx];
     const card = document.getElementById(`line-${idx}`);
     if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
-    updatePlayerUI(idx, true, `${item.speaker} 말하는 중... (${SPEEDS[speedIdx]}x)`);
+
+    const loopBadge = repeatMode === "all" && loopCount > 0 ? ` · 🔁 ${loopCount + 1}회차` : (repeatMode === "one" ? " · 🔂 반복" : "");
+    updatePlayerUI(idx, true, `${item.speaker} 말하는 중... (${SPEEDS[speedIdx]}x${loopBadge})`);
 
     const launch = () => {
       if (myToken !== playToken || !isPlaying) return;
@@ -260,7 +387,7 @@
       utt.onstart = () => {
         if (myToken !== playToken) return;
         hideNotice();
-        updatePlayerUI(idx, true, `${item.speaker} 말하는 중... (${SPEEDS[speedIdx]}x)`);
+        updatePlayerUI(idx, true, `${item.speaker} 말하는 중... (${SPEEDS[speedIdx]}x${loopBadge})`);
         if (isDesktopChrome) {
           keepAliveTimer = setInterval(() => {
             if (synth.speaking && !synth.paused) synth.resume();
@@ -271,26 +398,35 @@
       utt.onend = () => {
         if (myToken !== playToken || !isPlaying) return;
         clearTimers();
-        const mode = els.shadowMode.value;
-        if (mode === "loop") {
-          updatePlayerUI(idx, true, "🔁 따라 말하기 후 현재 문장 반복...");
+        const shadow = els.shadowMode.value;
+        const shadowDelay = shadow === "shadow2" ? 2500 : shadow === "shadow4" ? 4500 : 350;
+
+        if (repeatMode === "one") {
+          const oneDelay = Math.max(shadowDelay, 1600);
+          updatePlayerUI(idx, true, `🔂 따라 말해 보세요... (${(oneDelay / 1000).toFixed(1)}초 후 반복)`);
           pauseTimer = setTimeout(() => {
             if (myToken === playToken && isPlaying) speakLine(idx, false);
-          }, 1800);
+          }, oneDelay);
           return;
         }
-        const delay = mode === "shadow2" ? 2500 : mode === "shadow4" ? 4500 : 400;
-        if (delay > 1000 && idx < lines.length - 1) {
-          updatePlayerUI(idx, true, `🗣 따라 말해 보세요... (${(delay / 1000).toFixed(1)}초)`);
-        }
-        pauseTimer = setTimeout(() => {
-          if (myToken !== playToken || !isPlaying) return;
-          if (idx + 1 < lines.length) {
-            speakLine(idx + 1, false);
-          } else {
-            stopAll("✓ 전체 청취 완료! '퀴즈 · 내 한 줄' 탭에서 마무리해 보세요.");
+
+        if (idx + 1 < lines.length) {
+          if (shadowDelay > 1000) {
+            updatePlayerUI(idx, true, `🗣 따라 말해 보세요... (${(shadowDelay / 1000).toFixed(1)}초)`);
           }
-        }, delay);
+          pauseTimer = setTimeout(() => {
+            if (myToken !== playToken || !isPlaying) return;
+            speakLine(idx + 1, false);
+          }, shadowDelay);
+        } else if (repeatMode === "all") {
+          loopCount++;
+          updatePlayerUI(idx, true, `🔁 에피소드 처음부터 다시 반복합니다... (${loopCount + 1}회차)`);
+          pauseTimer = setTimeout(() => {
+            if (myToken === playToken && isPlaying) speakLine(0, false);
+          }, 1400);
+        } else {
+          stopAll("✓ 전체 청취 완료! 하단 '🔁 반복'으로 무한 청취하거나 퀴즈를 풀어보세요.");
+        }
       };
 
       utt.onerror = (ev) => {
@@ -302,21 +438,18 @@
         updatePlayerUI(idx, false, "재생 오류 — 다시 시도해 주세요");
       };
 
-      // Crucial: synchronous speak() on first user gesture so iOS Safari allows audio!
       try {
         if (!isIOS && synth.paused) synth.resume();
         synth.speak(utt);
-      } catch (e) {
+      } catch (_) {
         isPlaying = false;
         showNotice("브라우저 음성 재생을 시작할 수 없습니다.");
         updatePlayerUI(idx, false, "재생 실패");
       }
     };
 
-    if (wasActive && !isIOS && !fromUserGesture) {
-      setTimeout(launch, 65);
-    } else if (wasActive && !isIOS) {
-      setTimeout(launch, 60);
+    if (wasActive && !isIOS) {
+      setTimeout(launch, fromUserGesture ? 55 : 65);
     } else {
       launch();
     }
@@ -342,7 +475,7 @@
     if (note) els.statusText.textContent = note;
   }
 
-  // Rendering
+  // --- Rendering ---
   function highlightVocab(enText, vocabList) {
     let html = escapeHtml(enText);
     const sorted = [...vocabList].sort((a, b) => b.term.length - a.term.length);
@@ -399,6 +532,7 @@
   function renderEpisode(ep) {
     currentEp = ep;
     currentIdx = -1;
+    loopCount = 0;
     stopAll("재생 버튼을 누르거나 대사를 탭하세요");
 
     els.epBadge.textContent = `EP.${String(ep.number).padStart(2, "0")}`;
@@ -436,11 +570,12 @@
             <div class="line-top">
               <div>
                 <span class="speaker-name">${escapeHtml(line.speaker)}</span>
-                <span class="speaker-role">${escapeHtml(line.role)}</span>
+                <span class="speaker-role">${isAlex ? "20s Male · " : "20s Female · "}${escapeHtml(line.role)}</span>
               </div>
               <div class="line-actions">
                 <button type="button" class="small-btn btn-peek hidden">살짝 보기</button>
-                <button type="button" class="small-btn btn-line-play">▶</button>
+                <button type="button" class="small-btn btn-line-loop" title="이 문장 반복 재생">🔂</button>
+                <button type="button" class="small-btn btn-line-play" title="이 문장부터 듣기">▶</button>
               </div>
             </div>
             <p class="en-text">${highlightVocab(line.en, ep.vocab)}</p>
@@ -466,6 +601,13 @@
           peekBtn.textContent = revealed ? "가리기" : "살짝 보기";
           return;
         }
+        const loopBtn = e.target.closest(".btn-line-loop");
+        if (loopBtn) {
+          e.stopPropagation();
+          setRepeatMode("one", false);
+          speakLine(idx, true);
+          return;
+        }
         speakLine(idx, true);
       });
 
@@ -489,7 +631,7 @@
         <p><strong>${escapeHtml(v.meaning)}</strong></p>
         <p class="muted-note">${escapeHtml(v.tip)}</p>
       `;
-      box.querySelector("button").addEventListener("click", () => speakShortPhrase(v.term, "Alex"));
+      box.querySelector("button").addEventListener("click", () => speakShortPhrase(v.term, "Jamie"));
       els.vocabList.appendChild(box);
     });
 
@@ -596,6 +738,7 @@
 
   els.btnStop.addEventListener("click", () => {
     currentIdx = -1;
+    loopCount = 0;
     stopAll("재생 버튼을 눌러 바로 들어보세요");
   });
 
@@ -606,6 +749,11 @@
   els.btnNext.addEventListener("click", () => {
     if (!currentEp) return;
     speakLine(Math.min(currentEp.script.length - 1, currentIdx + 1), true);
+  });
+
+  els.btnRepeat.addEventListener("click", () => {
+    const nextIdx = (REPEAT_MODES.indexOf(repeatMode) + 1) % REPEAT_MODES.length;
+    setRepeatMode(REPEAT_MODES[nextIdx], true);
   });
 
   els.btnSpeed.addEventListener("click", () => {
@@ -636,7 +784,7 @@
 
   els.btnCloseSettings.addEventListener("click", () => els.settingsDrawer.classList.add("hidden"));
   els.btnCloseVocab.addEventListener("click", () => els.vocabDrawer.classList.add("hidden"));
-  els.btnSpeakVocab.addEventListener("click", () => speakShortPhrase(els.vocabTermTitle.textContent, "Alex"));
+  els.btnSpeakVocab.addEventListener("click", () => speakShortPhrase(els.vocabTermTitle.textContent, "Jamie"));
 
   els.voiceAlex.addEventListener("change", () => {
     const v = voices[Number(els.voiceAlex.value)];
@@ -646,8 +794,14 @@
     const v = voices[Number(els.voiceJamie.value)];
     if (v) { savedState.prefs.voiceJamie = v.name; persistState(); }
   });
-  els.btnTestAlex.addEventListener("click", () => speakShortPhrase("Hi, I'm Alex, your senior hardware engineer host.", "Alex"));
-  els.btnTestJamie.addEventListener("click", () => speakShortPhrase("And I'm Jamie! Let's dive into today's circuit design tip.", "Jamie"));
+  els.tonePreset.addEventListener("change", () => {
+    savedState.prefs.tonePreset = els.tonePreset.value;
+    persistState();
+    if (isPlaying && currentIdx >= 0) speakLine(currentIdx, true);
+  });
+
+  els.btnTestAlex.addEventListener("click", () => speakShortPhrase("Hey! I'm Alex—let's break down today's circuit design tip together.", "Alex"));
+  els.btnTestJamie.addEventListener("click", () => speakShortPhrase("Hey everyone, I'm Jamie! Ready to level up your engineering English?", "Jamie"));
 
   els.btnTheme.addEventListener("click", () => {
     const cur = document.documentElement.getAttribute("data-theme");
@@ -699,7 +853,7 @@
   els.btnMarkDone.addEventListener("click", () => {
     if (!currentEp) return;
     const next = !savedState.completed[currentEp.id];
-    savedState.completed[currentEp.id] = next;
+    savedState.completed[epIdOrCurrent()] = next;
     persistState();
     els.epDonePill.classList.toggle("hidden", !next);
     els.btnMarkDone.textContent = next ? "✅ 학습 완료됨 (해제)" : "✅ 학습 완료 체크";
@@ -707,9 +861,18 @@
     showToast(next ? "🎉 학습 완료로 체크했습니다!" : "학습 완료 체크를 해제했습니다.");
   });
 
+  function epIdOrCurrent() {
+    return currentEp ? currentEp.id : "";
+  }
+
   // Boot
   async function boot() {
     initTheme();
+    if (savedState.prefs.tonePreset && els.tonePreset) {
+      els.tonePreset.value = savedState.prefs.tonePreset;
+    }
+    setRepeatMode(savedState.prefs.repeatMode || "all", false);
+
     populateVoices();
     if (synth && typeof synth.onvoiceschanged !== "undefined") {
       synth.onvoiceschanged = populateVoices;
