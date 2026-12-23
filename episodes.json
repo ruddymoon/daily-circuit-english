@@ -151,13 +151,21 @@
       "quiz": [
         {
           "q": "1. Alex가 권장한 페라이트 비드의 안전한 DC 동작 전류 가이드라인(rule of thumb)은 정격 전류의 약 몇 %인가요?",
-          "options": ["약 20%", "약 50%", "약 80%"],
+          "options": [
+            "약 20%",
+            "약 50%",
+            "약 80%"
+          ],
           "answer": 0,
           "explain": "정격의 50%만 흘러도 인덕턴스가 최대 90% 급감하므로, 필터링 효과를 유지하려면 정격의 약 20% 수준에서 동작시키는 것이 가이드라인입니다."
         },
         {
           "q": "2. 페라이트 비드와 저ESR MLCC를 댐핑 없이 조합했을 때 공진 피킹이 가장 심해지는 조건은?",
-          "options": ["최대 부하(Heavy load)", "경부하(Light load)", "DC 전원이 꺼졌을 때"],
+          "options": [
+            "최대 부하(Heavy load)",
+            "경부하(Light load)",
+            "DC 전원이 꺼졌을 때"
+          ],
           "answer": 1,
           "explain": "경부하일수록 부하 측 댐핑이 약해져 스위칭 대역에서 10~15 dB 공진 피킹이 심해집니다."
         },
@@ -174,8 +182,199 @@
       ],
       "writingDrill": {
         "promptKo": "전원 라인에 과도한 DC 전류가 흐르면 페라이트 비드의 노이즈 필터링 성능이 저하될 수 있다.",
-        "hints": ["excessive DC current", "degrade", "noise filtering capability"],
+        "hints": [
+          "excessive DC current",
+          "degrade",
+          "noise filtering capability"
+        ],
         "sampleAnswer": "Excessive DC current on a power rail can degrade a ferrite bead's noise filtering capability."
+      }
+    },
+    {
+      "id": "ep02",
+      "number": 2,
+      "date": "2026-12-23",
+      "category": "기초원리·포럼Q&A",
+      "duration": "약 2분 40초 (10분 루틴)",
+      "titleEn": "Are MOSFET Gate Resistors Really Necessary?",
+      "titleKo": "MOSFET 게이트 저항, 0Ω으로 빼도 링잉이 없던데 정말 필요할까?",
+      "sourceName": "Electrical Engineering Stack Exchange",
+      "sourceUrl": "https://electronics.stackexchange.com/questions/706371/how-necessary-are-gate-resistors-for-mosfet-gate-driving",
+      "youtubeUrl": "https://www.youtube.com/watch?v=fsgKpAq2gd0",
+      "docUrl": "",
+      "summary": [
+        "0 Ω 테스트에서 링잉이 안 보인 진짜 이유: 외부 저항을 빼도 MOSFET 내부 게이트 저항(1.4~2.8 Ω)과 드라이버 출력 저항(약 5~10 Ω)이 합쳐져 이미 6~13 Ω이 존재하며, 초경부하(1.8 kΩ) 조건과 대역폭이 낮은 X1 프로브가 고주파 링잉을 가렸기 때문입니다.",
+        "게이트 저항의 2가지 핵심 역할: ① PCB 트레이스·본드와이어의 기생 인덕턴스와 게이트 커패시턴스가 만드는 고주파 LC 발진(링잉)을 감쇠(gate stopper)하고, ② 스위칭 상승·하강 속도를 조절해 EMI·오버슈트·하프브리지 자가 턴온(self turn-on)을 방지합니다.",
+        "실무 설계 트레이드오프 & 팁: 저항이 너무 크면 스위칭이 느려져 MOSFET 발열(heat dissipation)이 커지고, 너무 작으면 EMI와 링잉이 악화됩니다. 0 Ω을 쓰더라도 일단 게이트 저항 패턴을 남겨 두고, 10x 프로브 + 실제 부하 조건에서 스코프로 미세 조정(fine-tune)하세요."
+      ],
+      "vocab": [
+        {
+          "term": "parasitic inductance",
+          "meaning": "기생 인덕턴스",
+          "tip": "PCB 트레이스, 부품 리드, 패키지 내부 본드와이어 등 의도하지 않게 생기는 미세 인덕턴스를 지칭합니다."
+        },
+        {
+          "term": "fine-tune",
+          "meaning": "미세 조정하다, 최적화하다",
+          "tip": "프로토타입 단계에서 저항·커패시터 값을 바꿔가며 파형을 다듬을 때 가장 자주 쓰는 동사입니다."
+        },
+        {
+          "term": "heat dissipation",
+          "meaning": "열 소산, 발열 손실",
+          "tip": "dissipation as heat와 함께 전력 손실로 부품이 뜨거워지는 현상을 설명할 때 필수입니다."
+        },
+        {
+          "term": "overshoot",
+          "meaning": "오버슈트 (목표 전압·전류를 순간 초과함)",
+          "tip": "스위칭 전환 시 스파이크가 정격 전압을 넘는지 논의할 때 undershoot와 함께 씁니다."
+        },
+        {
+          "term": "self turn-on",
+          "meaning": "자가 턴온 (의도치 않은 재도통)",
+          "tip": "하프브리지에서 급격한 dV/dt가 밀러 커패시턴스를 통해 꺼진 FET의 게이트를 다시 켜버리는 위험 현상입니다."
+        },
+        {
+          "term": "measurement artifact",
+          "meaning": "측정 아티팩트 (장비·프로브 때문에 생긴 가짜 파형)",
+          "tip": "긴 접지선이나 X1 프로브 때문에 실제 회로에 없는 링잉이 보이거나 반대로 사라질 때 씁니다."
+        },
+        {
+          "term": "gate stopper resistor",
+          "meaning": "게이트 발진 방지(스토퍼) 저항",
+          "tip": "MOSFET 게이트 직렬 저항이 고주파 발진을 막는 역할을 강조할 때 해외 포럼에서 즐겨 쓰는 실무 용어입니다."
+        },
+        {
+          "term": "strike a balance",
+          "meaning": "균형을 맞추다 (트레이드오프 절충)",
+          "tip": "EMI 저감과 스위칭 효율 사이에서 타협점을 찾을 때 쓰면 매우 원어민답습니다."
+        }
+      ],
+      "script": [
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Alex, I saw a great question on Electrical Engineering Stack Exchange today. Someone tested a MOSFET driver board with a zero-ohm gate resistor—and saw zero ringing on the scope!",
+          "ko": "알렉스, 오늘 EE 스택익스체인지에서 엄청 흥미로운 질문을 봤어요. 어떤 분이 0옴 게이트 저항으로 MOSFET 드라이버 보드를 테스트했는데, 스코프에 링잉이 아예 안 떴대요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Haha, classic bench-test illusion! Let me guess—they tested it with almost no load and a probe set to X1?",
+          "ko": "하하, 전형적인 벤치 테스트 착시네요! 맞춰볼까요—부하를 거의 안 걸고 프로브도 X1 배율로 찍었죠?"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "How did you know?! They used tiny 1.8 kilo-ohm load resistors and measured everything at the X1 probe position on a 50 megahertz scope.",
+          "ko": "어떻게 아셨어요?! 1.8킬로옴짜리 초경부하 저항만 달고, 50MHz 스코프에서 전부 X1 위치로 측정했더라고요."
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "First, an X1 probe has huge input capacitance and low bandwidth, so it quietly hides high-frequency ringing. You can easily get fooled by a measurement artifact.",
+          "ko": "먼저 X1 프로브는 입력 커패시턴스가 엄청 크고 대역폭이 낮아서 고주파 링잉을 슬쩍 숨겨버려요. 측정 아티팩트에 속기 딱 좋죠."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "And what about the zero-ohm resistor? Isn't the gate resistance literally zero then?",
+          "ko": "그럼 0옴 저항은요? 외부 저항을 뺐으니 게이트 저항이 말 그대로 0이 되는 거 아닌가요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Not at all! Even with zero ohms outside, the MOSFET itself has internal gate resistance—around 1.5 to 3 ohms—and the driver IC adds another 5 to 10 ohms.",
+          "ko": "전혀요! 바깥에 0옴을 달아도 MOSFET 자체 내부 게이트 저항이 1.5~3옴 정도 있고, 드라이버 IC 출력 저항도 5~10옴쯤 붙거든요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "So there was already 6 to 13 ohms of hidden damping in the loop! Then when do we actually need an external gate stopper resistor?",
+          "ko": "그럼 루프 안에 이미 6~13옴의 숨은 댐핑이 있었던 거네요! 그렇다면 외부 게이트 스토퍼 저항은 정확히 언제 필요한가요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Two big jobs. First, PCB traces, FET legs, and bond wires all have parasitic inductance. Together with gate capacitance, fast edges can trigger nasty LC ringing.",
+          "ko": "크게 두 가지 역할이에요. 첫째, PCB 트레이스·FET 다리·본드와이어에는 모두 기생 인덕턴스가 있어요. 이게 게이트 커패시턴스와 만나면 빠른 엣지에서 심한 LC 링잉을 일으킬 수 있죠."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "And that gets way worse once real high drain current is switching, right?",
+          "ko": "그리고 실제 큰 드레인 전류가 스위칭되기 시작하면 훨씬 심해지는 거고요, 맞죠?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Exactly. Under real load, fast switching edges cause voltage overshoot, EMI noise, and in half-bridge circuits, high dV/dt can even trigger destructive self turn-on.",
+          "ko": "정확해요. 실제 부하가 걸리면 빠른 스위칭 엣지가 전압 오버슈트와 EMI 노이즈를 만들고, 하프브리지 회로에선 높은 dV/dt가 치명적인 자가 턴온까지 유발할 수 있어요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Wait—if a bigger gate resistor reduces ringing and EMI, why not just slap a huge resistor on every gate?",
+          "ko": "잠깐만요, 게이트 저항이 클수록 링잉과 EMI가 줄어든다면 그냥 모든 게이트에 큰 저항을 달면 안 되나요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Because turning the MOSFET on and off too slowly keeps it in the linear region longer, causing serious heat dissipation and killing efficiency.",
+          "ko": "MOSFET을 너무 느리게 켜고 끄면 선형 영역에 머무는 시간이 길어져서 발열 손실이 커지고 효율이 망가지기 때문이에요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Ah, so we always have to strike a balance between low EMI and low switching loss.",
+          "ko": "아, 결국 낮은 EMI와 낮은 스위칭 손실 사이에서 항상 균형을 맞춰야 하는 거네요."
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Spot on. Always put a gate resistor footprint on your PCB, test under full load with a 10x probe, and fine-tune the value right on the scope!",
+          "ko": "정확합니다. PCB에 게이트 저항 자리는 항상 넣어두고, 실제 부하 조건에서 10x 프로브로 파형을 보면서 저항값을 미세 조정하세요!"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "1. 질문자가 외부 게이트 저항을 0 Ω으로 두었는데도 스코프에서 링잉이 거의 안 보인 원인이 아닌 것은?",
+          "options": [
+            "MOSFET 내부 저항 + 드라이버 출력 저항(약 6~13 Ω)이 이미 존재함",
+            "X1 프로브의 큰 입력 커패시턴스와 낮은 대역폭이 고주파 링잉을 가림",
+            "게이트 저항을 0 Ω으로 두면 기생 인덕턴스가 완전히 사라지기 때문"
+          ],
+          "answer": 2,
+          "explain": "PCB 트레이스와 본드와이어의 기생 인덕턴스는 그대로 존재하며, 초경부하·숨은 직렬 저항·X1 프로브 때문에 링잉이 가려졌던 것입니다."
+        },
+        {
+          "q": "2. 게이트 저항값을 너무 크게 잡았을 때 발생하는 대표적인 부작용은?",
+          "options": [
+            "스위칭이 느려져 MOSFET 발열 손실(heat dissipation)이 커짐",
+            "스위칭이 너무 빨라져 dV/dt가 무한대로 커짐",
+            "게이트 커패시턴스가 0 pF로 줄어듦"
+          ],
+          "answer": 0,
+          "explain": "저항이 너무 크면 게이트 충·방전이 느려져 MOSFET이 선형 영역에 오래 머물며 열 손실이 증가합니다."
+        },
+        {
+          "q": "3. 하프브리지 회로에서 지나치게 빠른 dV/dt 때문에 꺼져 있어야 할 FET가 의도치 않게 다시 켜지는 현상은?",
+          "options": [
+            "Thermal runaway",
+            "Self turn-on",
+            "DC bias saturation"
+          ],
+          "answer": 1,
+          "explain": "급격한 dV/dt가 밀러 커패시턴스(Cgd)를 통해 게이트 전압을 문턱값 이상으로 끌어올려 자가 턴온(self turn-on)을 유발할 수 있습니다."
+        }
+      ],
+      "writingDrill": {
+        "promptKo": "게이트 저항을 미세 조정하면 EMI와 발열 손실 사이의 균형을 맞출 수 있다.",
+        "hints": [
+          "fine-tune",
+          "strike a balance between",
+          "heat dissipation"
+        ],
+        "sampleAnswer": "Fine-tuning the gate resistor helps you strike a balance between low EMI and heat dissipation."
       }
     }
   ]
