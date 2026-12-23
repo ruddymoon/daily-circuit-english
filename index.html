@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Circuit English" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Daily Circuit English — 하루 10분 전자공학 영어 팟캐스트</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d4ed8'/%3E%3Cpath d='M12 36h10l5-14 8 24 6-14h11' stroke='%23fff' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">⚡</span>
+          <div>
+            <h1 id="site-title">Daily Circuit English</h1>
+            <p id="site-subtitle">하루 10분 · 들으면서 익히는 전자공학 실무 영어</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <a id="archive-link" href="#" target="_blank" rel="noopener" class="chip-btn" title="Google Sheets 아카이브 열기">📊 시트</a>
+          <button id="btn-theme" class="chip-btn" title="다크/라이트 모드 전환">🌓</button>
+        </div>
+      </div>
+
+      <!-- Episode Strip -->
+      <nav id="episode-strip" class="episode-strip" aria-label="에피소드 목록"></nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Hero Episode Card -->
+      <section class="card hero-card">
+        <div class="meta-row">
+          <span id="ep-badge" class="badge">EP.01</span>
+          <span id="ep-category" class="meta-text">전원·아날로그</span>
+          <span class="meta-dot">·</span>
+          <span id="ep-duration" class="meta-text">약 2분 30초</span>
+          <span id="ep-done-pill" class="done-pill hidden">✅ 학습 완료</span>
+        </div>
+        <h2 id="ep-title-ko" class="hero-title">로딩 중...</h2>
+        <p id="ep-title-en" class="hero-subtitle"></p>
+
+        <div class="link-row">
+          <a id="link-source" href="#" target="_blank" rel="noopener" class="ext-link">📄 해외 원문</a>
+          <a id="link-youtube" href="#" target="_blank" rel="noopener" class="ext-link hidden">▶ 관련 유튜브</a>
+          <a id="link-doc" href="#" target="_blank" rel="noopener" class="ext-link hidden">📝 Google Doc</a>
+        </div>
+
+        <!-- Quick Routine Bar -->
+        <div class="routine-bar">
+          <span class="routine-label">⏱ 10분 루틴</span>
+          <span>① <strong>블라인드 듣기</strong>(2.5분) → ② <strong>대본 보며 듣기</strong>(2.5분) → ③ <strong>쉐도잉·퀴즈</strong>(5분)</span>
+        </div>
+      </section>
+
+      <!-- Collapsible Audio Settings -->
+      <section id="settings-drawer" class="card settings-drawer hidden">
+        <div class="section-head">
+          <h3>⚙ 오디오 · 쉐도잉 설정</h3>
+          <button id="btn-close-settings" class="text-btn">닫기 ✕</button>
+        </div>
+        <div class="settings-grid">
+          <label class="field">
+            <span>Alex 목소리 (Host A)</span>
+            <div class="voice-row">
+              <select id="voice-alex"></select>
+              <button id="btn-test-alex" class="small-btn" type="button">🔊</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>Jamie 목소리 (Host B)</span>
+            <div class="voice-row">
+              <select id="voice-jamie"></select>
+              <button id="btn-test-jamie" class="small-btn" type="button">🔊</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>쉐도잉 간격</span>
+            <select id="shadow-mode">
+              <option value="normal">일반 연속 재생 (0.4초)</option>
+              <option value="shadow2">쉐도잉 휴지 (2.5초 따라말하기)</option>
+              <option value="shadow4">긴 쉐도잉 휴지 (4.5초 따라말하기)</option>
+              <option value="loop">현재 문장 무한 반복</option>
+            </select>
+          </label>
+        </div>
+        <p id="voice-hint" class="muted-note">
+          💡 팁: iPhone/iPad에서는 <em>설정 → 손쉬운 사용 → 음성 콘텐츠 → 음성 → 영어</em>에서 향상된(Enhanced) 음성을 받아두면 훨씬 자연스럽게 들립니다.
+        </p>
+      </section>
+
+      <!-- TTS Diagnostic Notice -->
+      <div id="tts-notice" class="notice hidden" role="alert"></div>
+
+      <!-- Active Vocab Popover -->
+      <section id="vocab-drawer" class="card vocab-drawer hidden" aria-live="polite">
+        <div class="section-head">
+          <div class="vocab-head-left">
+            <strong id="vocab-term-title" class="vocab-highlight-title"></strong>
+            <button id="btn-speak-vocab" class="small-btn" type="button" title="표현 발음 듣기">🔊 발음</button>
+          </div>
+          <button id="btn-close-vocab" class="text-btn">닫기 ✕</button>
+        </div>
+        <p id="vocab-meaning" class="vocab-meaning"></p>
+        <p id="vocab-tip" class="muted-note"></p>
+      </section>
+
+      <!-- Tabs: Podcast / Summary / Quiz & Output -->
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="podcast" role="tab" aria-selected="true">🎙 팟캐스트 대본</button>
+        <button class="tab-btn" data-tab="summary" role="tab" aria-selected="false">📌 3줄 요약 · 단어장</button>
+        <button class="tab-btn" data-tab="practice" role="tab" aria-selected="false">✍️ 퀴즈 · 내 한 줄</button>
+      </div>
+
+      <!-- Tab 1: Podcast Transcript -->
+      <section id="panel-podcast" class="tab-panel">
+        <div class="panel-toolbar">
+          <span class="muted-note">대사를 탭하면 그 문장부터 바로 재생 · 점선 단어 클릭 시 뜻/발음 표시</span>
+        </div>
+        <div id="transcript-list" class="transcript-list"></div>
+      </section>
+
+      <!-- Tab 2: Summary & Vocab -->
+      <section id="panel-summary" class="tab-panel hidden">
+        <div class="card space-y">
+          <h3>📌 실무 핵심 3줄 요약</h3>
+          <ol id="summary-list" class="summary-list"></ol>
+        </div>
+        <div class="card space-y">
+          <h3>📚 오늘의 실무 영어 표현</h3>
+          <div id="vocab-list" class="vocab-grid"></div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Quiz + Writing Drill + Personal 1-Line Post Builder -->
+      <section id="panel-practice" class="tab-panel hidden">
+        <div class="card space-y">
+          <div class="section-head">
+            <h3>🎧 1분 리스닝 이해도 퀴즈</h3>
+            <span id="quiz-score" class="meta-text mono">0 / 3</span>
+          </div>
+          <div id="quiz-list" class="quiz-list"></div>
+        </div>
+
+        <div class="card space-y">
+          <h3>✍️ 1분 영작 드릴</h3>
+          <p id="drill-prompt" class="drill-prompt"></p>
+          <div id="drill-hints" class="hint-chips"></div>
+          <textarea id="drill-input" rows="2" placeholder="여기에 영어로 적어보세요 (자동 저장됨)"></textarea>
+          <div class="btn-row">
+            <button id="btn-toggle-answer" class="secondary-btn" type="button">모범 답안 보기</button>
+            <button id="btn-speak-answer" class="secondary-btn" type="button">🔊 모범 답안 듣기</button>
+          </div>
+          <p id="drill-answer" class="sample-answer hidden"></p>
+        </div>
+
+        <div class="card space-y">
+          <h3>💡 내 실무 한 줄 & 발행용 원고 복사</h3>
+          <p class="muted-note">본인의 경험이나 느낀 점 1~2줄만 덧붙이면 블로그·링크드인·스레드 발행용 글이 완성됩니다.</p>
+          <textarea id="personal-note" rows="3" placeholder="예: 데이터시트에서 100MHz 스펙만 보지 말고 DC Bias 커브부터 챙겨야겠다..."></textarea>
+          <div class="btn-row">
+            <button id="btn-copy-post" class="primary-btn" type="button">📋 블로그/링크드인 초안 복사</button>
+            <button id="btn-copy-script" class="secondary-btn" type="button">📄 영문 대본 복사</button>
+            <button id="btn-mark-done" class="secondary-btn" type="button">✅ 학습 완료 체크</button>
+          </div>
+          <p id="toast-msg" class="toast hidden"></p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Sticky Podcast Player Bar -->
+    <footer class="player-dock" aria-label="오디오 플레이어">
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+      </div>
+      <div class="player-inner">
+        <div class="player-status">
+          <div id="eq-bars" class="eq-bars" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <span id="status-text" class="status-text">재생 버튼을 눌러 바로 들어보세요</span>
+          <span id="line-counter" class="line-counter mono">0 / 14</span>
+        </div>
+
+        <div class="player-controls">
+          <div class="transport">
+            <button id="btn-prev" class="icon-btn" type="button" title="이전 문장">⏮</button>
+            <button id="btn-play" class="play-btn" type="button">
+              <span id="play-icon">▶</span>
+              <span id="play-label">듣기</span>
+            </button>
+            <button id="btn-next" class="icon-btn" type="button" title="다음 문장">⏭</button>
+            <button id="btn-stop" class="icon-btn" type="button" title="정지">⏹</button>
+          </div>
+
+          <div class="mode-controls">
+            <button id="btn-speed" class="pill-btn mono" type="button" title="재생 속도">1.0x</button>
+            <button id="btn-blind" class="pill-btn" type="button" title="대본 숨기고 귀로만 듣기">👁 블라인드</button>
+            <button id="btn-kr" class="pill-btn active" type="button" title="한글 해석 표시">한글</button>
+            <button id="btn-settings" class="pill-btn" type="button" title="목소리 및 쉐도잉 설정">⚙</button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

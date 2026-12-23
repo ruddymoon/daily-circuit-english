@@ -1,0 +1,182 @@
+{
+  "siteTitle": "Daily Circuit English",
+  "siteSubtitle": "하루 10분 · 들으면서 익히는 전자공학 실무 영어 팟캐스트",
+  "archiveSheetUrl": "https://docs.google.com/spreadsheets/d/1pIaitmppZIwzGwAiG7osBO4HHG1GMTuE6gk9lae0mEI/edit",
+  "episodes": [
+    {
+      "id": "ep01",
+      "number": 1,
+      "date": "2026-12-23",
+      "category": "전원·아날로그",
+      "duration": "약 2분 30초 (10분 루틴)",
+      "titleEn": "Ferrite Beads Demystified",
+      "titleKo": "페라이트 비드, 잘못 쓰면 노이즈를 오히려 10dB 키운다?",
+      "sourceName": "Analog Devices (Analog Dialogue)",
+      "sourceUrl": "https://www.analog.com/en/resources/analog-dialogue/articles/ferrite-beads-demystified.html",
+      "youtubeUrl": "https://www.youtube.com/watch?v=GgbwH9-xTY4",
+      "docUrl": "https://docs.google.com/document/d/1uZnaR0p2uiBHOAvHPrHOPVM0RKIVmSij9z8YR-5YByw/edit",
+      "summary": [
+        "DC 바이어스 함정: 페라이트 비드는 정격 전류의 약 20% 이하로 쓰는 것이 가이드라인입니다. 정격의 50%만 흘려도 코어 포화로 인덕턴스가 최대 90% 줄고, 100 MHz 유효 임피던스가 100 Ω → 10 Ω(TDK 3 A 기준)으로 급감합니다.",
+        "의도치 않은 LC 공진: 크로스오버 주파수 이하에서 비드는 인덕터처럼 동작하므로, 저ESR 세라믹 커패시터(MLCC)와 그대로 붙이면 0.1~10 MHz 대역에서 공진이 발생해 스위칭 리플을 10~15 dB 증폭시킬 수 있습니다(경부하일수록 악화).",
+        "실무 해법 (Method C 댐핑): 부하 측에 대용량 세라믹 커패시터 + 직렬 댐핑 저항(ADI 예시: 1 µF + 2 Ω)을 병렬 추가하면 DC 손실이나 고주파 바이패스 저하 없이 공진을 억제합니다(2.4 MHz 리플: +10 dB → -5 dB)."
+      ],
+      "vocab": [
+        {
+          "term": "do more harm than good",
+          "meaning": "오히려 득보다 실이 크다 (해가 되다)",
+          "tip": "설계 리뷰나 해외 FAE 메일에서 역효과가 우려되는 대책을 부드럽게 지적할 때 아주 자연스럽습니다."
+        },
+        {
+          "term": "saturate",
+          "meaning": "(자성체 코어가) 포화되다",
+          "tip": "인덕터·페라이트 비드에 DC 전류가 과도하게 흘러 인덕턴스가 급감하는 현상을 말합니다."
+        },
+        {
+          "term": "plummet",
+          "meaning": "급락하다, 곤두박질치다",
+          "tip": "drop sharply보다 훨씬 생동감 있는 동사로 팟캐스트·발표에서 자주 쓰입니다."
+        },
+        {
+          "term": "degrades its EMI filtering capability",
+          "meaning": "EMI 필터링 성능을 저하시키다",
+          "tip": "기술 문서에서 '성능이 나빠지다'는 make worse보다 degrade가 표준 표현입니다."
+        },
+        {
+          "term": "rule of thumb",
+          "meaning": "경험 법칙, 실무 가이드라인",
+          "tip": "복잡한 수식 대신 실무에서 빠르게 적용하는 기준을 말할 때 엔지니어들이 즐겨 씁니다."
+        },
+        {
+          "term": "attenuating",
+          "meaning": "감쇠시키다 (신호·노이즈 크기를 줄이다)",
+          "tip": "필터·노이즈 논의에서 amplify(증폭하다)와 항상 짝으로 쓰이는 핵심 동사입니다."
+        },
+        {
+          "term": "amplify",
+          "meaning": "증폭시키다",
+          "tip": "공진(resonance)으로 인해 원치 않는 리플이나 노이즈가 커지는 상황에도 자주 쓰입니다."
+        },
+        {
+          "term": "damps the resonance",
+          "meaning": "공진을 감쇠시키다 / 억제하다",
+          "tip": "LC 피킹이나 스위칭 링잉을 RC 스너버·댐핑 네트워크로 잡을 때 필수 표현입니다."
+        }
+      ],
+      "script": [
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Welcome back to Daily Circuit English! Today we're tackling one of the most misunderstood components on any PCB: the humble ferrite bead.",
+          "ko": "데일리 서킷 잉글리시에 오신 걸 환영합니다! 오늘은 PCB에서 가장 오해가 많은 부품 중 하나인 페라이트 비드를 다뤄볼게요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Wait—isn't a ferrite bead basically just a drop-in high-frequency noise killer? I throw one on power rails with a ceramic capacitor all the time.",
+          "ko": "잠깐만요, 페라이트 비드는 그냥 전원 라인에 꽂기만 하면 고주파 노이즈를 잡아주는 부품 아닌가요? 저도 세라믹 커패시터랑 같이 맨날 쓰는데요."
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "That's exactly the trap Analog Devices calls out in their classic article, Ferrite Beads Demystified. Used carelessly, a ferrite bead can actually do more harm than good.",
+          "ko": "바로 그게 아날로그 디바이스의 유명 아티클 'Ferrite Beads Demystified'에서 경고하는 함정이에요. 무심코 쓰면 오히려 득보다 실이 클 수 있거든요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Really? How could a tiny filter component make my power rail worse?",
+          "ko": "정말요? 조그만 필터 부품 하나가 어떻게 전원 라인을 더 나쁘게 만들 수 있죠?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Two big reasons. First, DC bias current. Most datasheets only show impedance at zero DC current, which never happens on a real power rail.",
+          "ko": "크게 두 가지 이유예요. 첫째는 DC 바이어스 전류입니다. 대부분 데이터시트는 DC 전류가 0일 때의 임피던스만 보여주는데, 실제 전원 라인에서 전류가 0일 리는 없잖아요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "And when real load current flows through it, the ferrite core starts to saturate?",
+          "ko": "그러면 실제 부하 전류가 흐를 때 페라이트 코어가 포화되기 시작하는 거군요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Spot on. At just 50 percent of the rated current, the inductance can plummet by up to 90 percent, and a 100-ohm bead can drop down to 10 ohms—which seriously degrades its EMI filtering capability.",
+          "ko": "정확해요. 정격 전류의 50%만 흘러도 인덕턴스가 최대 90%까지 급락하고, 100옴짜리 비드가 10옴까지 떨어져서 EMI 필터링 성능이 크게 저하됩니다."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Whoa, 100 ohms down to 10 ohms! So what's the safe rule of thumb for current rating?",
+          "ko": "와, 100옴이 10옴으로요? 그럼 정격 전류는 어느 정도 여유를 두는 게 안전한가요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Aim to operate around 20 percent of the rated DC current. Now here's the second trap: below its crossover frequency, a ferrite bead behaves like a high-Q inductor.",
+          "ko": "정격 DC 전류의 약 20% 수준에서 쓰는 걸 가이드라인으로 잡으세요. 자, 이제 두 번째 함정입니다. 크로스오버 주파수 아래에서 페라이트 비드는 높은 Q값을 가진 인덕터처럼 동작해요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Oh no—an inductor paired with a low-ESR ceramic capacitor forms an undamped LC resonant circuit!",
+          "ko": "아차—인덕터에 저ESR 세라믹 커패시터를 붙이면 감쇠가 안 된 LC 공진 회로가 되겠네요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Exactly. Instead of attenuating switching ripple around 2.4 megahertz, it can actually amplify the noise by 10 to 15 dB, especially under light load conditions.",
+          "ko": "맞습니다. 2.4MHz 부근의 스위칭 리플을 감쇠시키기는커녕, 특히 경부하 조건에서 노이즈를 10~15dB나 증폭시켜 버릴 수 있어요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "So how do we fix it cleanly without hurting high-frequency bypassing?",
+          "ko": "그럼 고주파 바이패스 성능을 해치지 않으면서 깔끔하게 해결하는 방법은 뭔가요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "The optimal fix—called Method C—is adding a larger ceramic capacitor in series with a small damping resistor, like 1 microfarad and 2 ohms, across the load. It damps the resonance without burning DC power or degrading high-frequency performance.",
+          "ko": "가장 깔끔한 해결책인 'Method C'는 부하 측에 대용량 세라믹 커패시터와 작은 댐핑 저항을 직렬로(예: 1µF + 2Ω) 추가하는 거예요. DC 전력 손실이나 고주파 성능 저하 없이 공진을 딱 잡아줍니다."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Check the DC bias curve, keep current near 20 percent, and leave a footprint for RC damping. Super practical—thanks, Alex!",
+          "ko": "DC 바이어스 커브 확인하고, 전류는 20% 이내, 그리고 RC 댐핑용 패턴 자리까지 확보해 두기. 진짜 실무에 바로 쓸 팁이네요. 고마워요, 알렉스!"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "1. Alex가 권장한 페라이트 비드의 안전한 DC 동작 전류 가이드라인(rule of thumb)은 정격 전류의 약 몇 %인가요?",
+          "options": ["약 20%", "약 50%", "약 80%"],
+          "answer": 0,
+          "explain": "정격의 50%만 흘러도 인덕턴스가 최대 90% 급감하므로, 필터링 효과를 유지하려면 정격의 약 20% 수준에서 동작시키는 것이 가이드라인입니다."
+        },
+        {
+          "q": "2. 페라이트 비드와 저ESR MLCC를 댐핑 없이 조합했을 때 공진 피킹이 가장 심해지는 조건은?",
+          "options": ["최대 부하(Heavy load)", "경부하(Light load)", "DC 전원이 꺼졌을 때"],
+          "answer": 1,
+          "explain": "경부하일수록 부하 측 댐핑이 약해져 스위칭 대역에서 10~15 dB 공진 피킹이 심해집니다."
+        },
+        {
+          "q": "3. 고주파 바이패스 저하와 DC 전력 손실 없이 공진을 잡는 'Method C' 구성은?",
+          "options": [
+            "비드와 직렬로 10Ω 저항 추가",
+            "부하 측에 대용량 커패시터 + 직렬 댐핑 저항 병렬 추가",
+            "디커플링 커패시터 전부 제거"
+          ],
+          "answer": 1,
+          "explain": "대용량 세라믹 커패시터(예: 1 µF)가 DC를 차단하고 직렬 저항(예: 2 Ω)이 공진 대역의 Q를 낮춰 깔끔하게 공진을 억제합니다."
+        }
+      ],
+      "writingDrill": {
+        "promptKo": "전원 라인에 과도한 DC 전류가 흐르면 페라이트 비드의 노이즈 필터링 성능이 저하될 수 있다.",
+        "hints": ["excessive DC current", "degrade", "noise filtering capability"],
+        "sampleAnswer": "Excessive DC current on a power rail can degrade a ferrite bead's noise filtering capability."
+      }
+    }
+  ]
+}
