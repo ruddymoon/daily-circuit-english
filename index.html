@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Daily Circuit English — 하루 10분 전자공학 영어 팟캐스트</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d4ed8'/%3E%3Cpath d='M12 36h10l5-14 8 24 6-14h11' stroke='%23fff' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
   <div class="app-shell">
@@ -62,36 +62,43 @@
       <!-- Collapsible Audio Settings -->
       <section id="settings-drawer" class="card settings-drawer hidden">
         <div class="section-head">
-          <h3>⚙ 오디오 · 쉐도잉 설정</h3>
+          <h3>⚙ 목소리(20대 남녀) · 쉐도잉 설정</h3>
           <button id="btn-close-settings" class="text-btn">닫기 ✕</button>
         </div>
         <div class="settings-grid">
           <label class="field">
-            <span>Alex 목소리 (Host A)</span>
+            <span>Alex · 20대 남성 목소리</span>
             <div class="voice-row">
               <select id="voice-alex"></select>
               <button id="btn-test-alex" class="small-btn" type="button">🔊</button>
             </div>
           </label>
           <label class="field">
-            <span>Jamie 목소리 (Host B)</span>
+            <span>Jamie · 20대 여성 목소리</span>
             <div class="voice-row">
               <select id="voice-jamie"></select>
               <button id="btn-test-jamie" class="small-btn" type="button">🔊</button>
             </div>
           </label>
           <label class="field">
-            <span>쉐도잉 간격</span>
+            <span>쉐도잉 간격 (문장 사이 휴지)</span>
             <select id="shadow-mode">
-              <option value="normal">일반 연속 재생 (0.4초)</option>
+              <option value="normal">자연스러운 대화 (0.35초)</option>
               <option value="shadow2">쉐도잉 휴지 (2.5초 따라말하기)</option>
               <option value="shadow4">긴 쉐도잉 휴지 (4.5초 따라말하기)</option>
-              <option value="loop">현재 문장 무한 반복</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>음성 톤 프리셋</span>
+            <select id="tone-preset">
+              <option value="youthful">젊은 20대 매력 톤 (추천)</option>
+              <option value="natural">기본 원음 톤</option>
+              <option value="bright">발랄하고 경쾌한 톤</option>
             </select>
           </label>
         </div>
-        <p id="voice-hint" class="muted-note">
-          💡 팁: iPhone/iPad에서는 <em>설정 → 손쉬운 사용 → 음성 콘텐츠 → 음성 → 영어</em>에서 향상된(Enhanced) 음성을 받아두면 훨씬 자연스럽게 들립니다.
+        <p id="voice-hint" class="muted-note" style="margin-top: 10px;">
+          ✨ <strong>가장 자연스러운 20대 원어민 AI 목소리 팁</strong>: PC/모바일 <strong>Microsoft Edge</strong>에서 열면 초자연 Neural 음성(Andrew·Ava·Emma)이 자동 적용됩니다. iPhone은 <em>설정 → 손쉬운 사용 → 음성 콘텐츠 → 음성 → 영어</em>에서 <strong>Evan / Zoe / Ava (향상됨)</strong>를 내려받으면 훨씬 매력적으로 들립니다.
         </p>
       </section>
 
@@ -200,6 +207,7 @@
           </div>
 
           <div class="mode-controls">
+            <button id="btn-repeat" class="pill-btn" type="button" title="반복 재생 (꺼짐 → 전체 반복 → 한 문장 반복)">🔁 반복</button>
             <button id="btn-speed" class="pill-btn mono" type="button" title="재생 속도">1.0x</button>
             <button id="btn-blind" class="pill-btn" type="button" title="대본 숨기고 귀로만 듣기">👁 블라인드</button>
             <button id="btn-kr" class="pill-btn active" type="button" title="한글 해석 표시">한글</button>
@@ -210,6 +218,6 @@
     </footer>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
