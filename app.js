@@ -1,6 +1,6 @@
 (() => {
   const STORAGE_KEY = "dce_state_v1";
-  const VOICE_PROFILE_VERSION = 2;
+  const VOICE_PROFILE_VERSION = 3;
   const synth = window.speechSynthesis || null;
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -130,56 +130,67 @@
     applyTheme(theme);
   }
 
-  // --- Young 20s Male & Female Smart Voice Matching ---
-  const NOVELTY_OR_OLD_RE = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Fred|Good News|Jester|Junior|Kathy|Organ|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox|eSpeak|Compact|Flo|Grandma|Grandpa|Eddy|Sandy|Shelley|Rocko/i;
+  // --- Strict Male (Alex) + Female (Jamie) Young 20s Voice Matcher ---
+  // Note: Always use word boundaries (\bMale\b / \bFemale\b) so "Female" never matches "Male".
+  const NOVELTY_RE = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Fred|Good News|Jester|Junior|Kathy|Organ|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox|eSpeak|Compact|Flo|Grandma|Grandpa|Eddy|Sandy|Shelley|Rocko/i;
   const PREMIUM_QUALITY_RE = /Online \(Natural\)|Natural|Neural|Enhanced|Premium|Siri/i;
-  const YOUNG_MALE_TOP_RE = /\b(Andrew|Evan|Brian|Nathan|Aaron|Ryan|Liam|Christopher|Guy|Steffan|Connor|William|Eric|Davis|Jason|Tony)\b|en-us-x-iom|en-us-x-tpd|en-gb-x-rjs/i;
-  const MALE_SOLID_RE = /Google UK English Male|\b(Daniel|Oliver|Arthur|Matthew|Alex|Jamie|George|Reed|Tom)\b|Male/i;
+
+  const YOUNG_MALE_RE = /\b(Andrew|Evan|Brian|Nathan|Aaron|Ryan|Liam|Christopher|Guy|Steffan|Connor|William|Eric|Davis|Jason|Tony|Roger|Sam|Mitchell|Oliver)\b|en-us-x-iom|en-us-x-iol|en-us-x-tpd|en-gb-x-rjs|en-gb-x-gbd|en-gb-x-gbg/i;
+  const OTHER_MALE_RE = /\bMale\b|\b(Daniel|Arthur|Matthew|Alex|Jamie|George|Reed|Tom|David|Mark|Bruce|Richard|Gordon|Malcolm|Rishi|Lee|Martin|Prabhat|Ravi)\b/i;
   const OLDER_MALE_RE = /\b(David|Mark|Bruce|Richard|Gordon|Malcolm)\b/i;
 
-  const YOUNG_FEMALE_TOP_RE = /\b(Ava|Zoe|Emma|Aria|Jenny|Nicky|Sonia|Libby|Clara|Natasha|Allison|Chloe|Ana|Michelle|Ashley|Amber|Sara|Jane|Nancy|Cora)\b|en-us-x-sfg|en-us-x-tpf|en-us-x-iol|en-gb-x-gba/i;
-  const FEMALE_SOLID_RE = /Google US English|Google UK English Female|\b(Samantha|Serena|Karen|Moira|Tessa|Kate|Stephanie|Susan|Hazel|Fiona)\b|Female/i;
+  const YOUNG_FEMALE_RE = /\b(Ava|Zoe|Emma|Aria|Jenny|Nicky|Sonia|Libby|Clara|Natasha|Allison|Chloe|Ana|Michelle|Ashley|Amber|Sara|Jane|Nancy|Cora|Maisie|Molly|Neerja)\b|en-us-x-sfg|en-us-x-tpf|en-us-x-tpc|en-us-x-iob|en-us-x-iog|en-gb-x-gba|en-gb-x-gbc/i;
+  const OTHER_FEMALE_RE = /\bFemale\b|Google US English|\b(Samantha|Serena|Karen|Moira|Tessa|Kate|Stephanie|Susan|Hazel|Fiona|Zira|Victoria|Catherine|Martha|Veena|Heera|Emily|Libby|Sonia)\b/i;
   const OLDER_FEMALE_RE = /\b(Zira|Victoria|Agnes|Vicki|Princess)\b/i;
 
+  function classifyGender(name) {
+    const isF = YOUNG_FEMALE_RE.test(name) || OTHER_FEMALE_RE.test(name);
+    const isM = YOUNG_MALE_RE.test(name) || OTHER_MALE_RE.test(name);
+    if (isF && !isM) return "female";
+    if (isM && !isF) return "male";
+    if (/\bFemale\b/i.test(name)) return "female";
+    if (/\bMale\b/i.test(name)) return "male";
+    return "unknown";
+  }
+
   function baseLangScore(v) {
-    const lang = v.lang || "";
+    const lang = (v.lang || "").replace("_", "-");
     const name = v.name || "";
     let s = 0;
-    if (/^en[-_]US$/i.test(lang)) s += 12;
-    else if (/^en[-_]GB$/i.test(lang)) s += 10;
-    else if (/^en[-_](AU|CA|IE)/i.test(lang)) s += 7;
+    if (/^en-US$/i.test(lang)) s += 14;
+    else if (/^en-GB$/i.test(lang)) s += 12;
+    else if (/^en-(AU|CA|IE)/i.test(lang)) s += 8;
     else if (/^en/i.test(lang)) s += 4;
-    if (PREMIUM_QUALITY_RE.test(name)) s += 26;
-    if (/Google/i.test(name)) s += 10;
-    if (NOVELTY_OR_OLD_RE.test(name)) s -= 60;
+    if (PREMIUM_QUALITY_RE.test(name)) s += 30;
+    if (/Google/i.test(name)) s += 14;
+    if (NOVELTY_RE.test(name)) s -= 80;
     return s;
   }
 
   function scoreYoungMale(v) {
     const name = v.name || "";
+    const g = classifyGender(name);
     let s = baseLangScore(v);
-    if (YOUNG_MALE_TOP_RE.test(name)) s += 42;
-    else if (MALE_SOLID_RE.test(name)) s += 22;
-    else if (OLDER_MALE_RE.test(name)) s += 4;
+    if (g === "male") s += 100;
+    else if (g === "female") s -= 150;
 
-    if (YOUNG_FEMALE_TOP_RE.test(name) || FEMALE_SOLID_RE.test(name) || OLDER_FEMALE_RE.test(name)) {
-      s -= 55;
-    }
-    if (OLDER_MALE_RE.test(name)) s -= 16;
+    if (YOUNG_MALE_RE.test(name)) s += 35;
+    else if (OTHER_MALE_RE.test(name)) s += 18;
+    if (OLDER_MALE_RE.test(name)) s -= 18;
     return s;
   }
 
   function scoreYoungFemale(v) {
     const name = v.name || "";
+    const g = classifyGender(name);
     let s = baseLangScore(v);
-    if (YOUNG_FEMALE_TOP_RE.test(name)) s += 42;
-    else if (FEMALE_SOLID_RE.test(name)) s += 24;
-    else if (OLDER_FEMALE_RE.test(name)) s += 4;
+    if (g === "female") s += 100;
+    else if (g === "male") s -= 150;
 
-    if (YOUNG_MALE_TOP_RE.test(name) || /Male|\b(Daniel|Oliver|Arthur|Matthew|David|Mark)\b/i.test(name)) {
-      s -= 55;
-    }
-    if (OLDER_FEMALE_RE.test(name)) s -= 16;
+    if (YOUNG_FEMALE_RE.test(name)) s += 35;
+    else if (/\bFemale\b/i.test(name)) s += 26;
+    else if (OTHER_FEMALE_RE.test(name)) s += 20;
+    if (OLDER_FEMALE_RE.test(name)) s -= 18;
     return s;
   }
 
@@ -190,7 +201,7 @@
     }
     const all = synth.getVoices() || [];
     const enOnly = all.filter((v) => /^en/i.test(v.lang));
-    const pool = (enOnly.length ? enOnly : all).filter((v) => !NOVELTY_OR_OLD_RE.test(v.name));
+    const pool = (enOnly.length ? enOnly : all).filter((v) => !NOVELTY_RE.test(v.name));
     voices = (pool.length ? pool : (enOnly.length ? enOnly : all))
       .slice()
       .sort((a, b) => Math.max(scoreYoungMale(b), scoreYoungFemale(b)) - Math.max(scoreYoungMale(a), scoreYoungFemale(a)));
@@ -198,7 +209,7 @@
     if (!voices.length) return;
     hideNotice();
 
-    // Pick best young 20s male (Alex) and young 20s female (Jamie)
+    // Pick best young 20s male (Alex) and guaranteed distinct young 20s female (Jamie)
     let bestMaleIdx = 0;
     let bestMaleScore = -Infinity;
     voices.forEach((v, i) => {
@@ -214,7 +225,7 @@
       if (sc > bestFemaleScore) { bestFemaleScore = sc; bestFemaleIdx = i; }
     });
 
-    // Reset stale v1 cached voices once so users automatically receive the new young 20s pairing
+    // Reset older cached voice selections once so the new Male+Female default takes effect immediately
     const useSaved = savedState.prefs.voiceProfileVersion === VOICE_PROFILE_VERSION;
     if (!useSaved) {
       savedState.prefs.voiceProfileVersion = VOICE_PROFILE_VERSION;
@@ -228,8 +239,10 @@
       voices.forEach((v, i) => {
         const opt = document.createElement("option");
         opt.value = String(i);
-        const tag = PREMIUM_QUALITY_RE.test(v.name) ? "★ " : "";
-        opt.textContent = `${tag}${v.name} (${v.lang})`;
+        const g = classifyGender(v.name);
+        const gLabel = g === "male" ? "[남] " : g === "female" ? "[여] " : "";
+        const star = PREMIUM_QUALITY_RE.test(v.name) ? "★ " : "";
+        opt.textContent = `${star}${gLabel}${v.name} (${v.lang})`;
         select.appendChild(opt);
       });
       const savedIdx = useSaved && savedName ? voices.findIndex((v) => v.name === savedName) : -1;
@@ -309,20 +322,21 @@
       if (voices[selIdx]) {
         selectedVoice = voices[selIdx];
         utt.voice = selectedVoice;
-        utt.lang = selectedVoice.lang || "en-US";
+        utt.lang = (selectedVoice.lang || "en-US").replace("_", "-");
       }
     }
 
     const sameVoice = !voices.length || els.voiceAlex.value === els.voiceJamie.value;
     const isNeural = selectedVoice && PREMIUM_QUALITY_RE.test(selectedVoice.name);
+    const jamieGender = selectedVoice ? classifyGender(selectedVoice.name) : "unknown";
 
-    if (sameVoice) {
-      // Clear youthful male/female separation when device only exposes 1 voice
-      utt.pitch = isJamie ? 1.15 : 0.93;
+    if (sameVoice || (isJamie && jamieGender !== "female")) {
+      // Clear male/female pitch separation when OS exposes only 1 voice or lacks an explicit female voice
+      utt.pitch = isJamie ? 1.24 : 0.90;
       utt.rate = Math.min(1.4, baseRate * (preset === "bright" ? 1.05 : 1.02));
     } else if (preset === "youthful") {
       // Subtle youthful 20s warmth & crisp conversational cadence
-      utt.pitch = isNeural ? (isJamie ? 1.04 : 1.00) : (isJamie ? 1.08 : 1.01);
+      utt.pitch = isNeural ? (isJamie ? 1.04 : 1.00) : (isJamie ? 1.08 : 1.00);
       utt.rate = Math.min(1.4, baseRate * (isJamie ? 1.04 : 1.02));
     } else if (preset === "bright") {
       utt.pitch = isNeural ? (isJamie ? 1.08 : 1.04) : (isJamie ? 1.14 : 1.05);
