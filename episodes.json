@@ -557,6 +557,181 @@
         ],
         "sampleAnswer": "Placing the input capacitor to hug the IC pins shrinks the hot loop area and minimizes radiated emissions."
       }
+    },
+    {
+      "id": "ep04",
+      "number": 4,
+      "date": "2026-12-25",
+      "category": "기초원리·포럼Q&A",
+      "duration": "약 2분 30초 (10분 루틴)",
+      "titleEn": "Why Leaving Unused Op-Amp Pins Floating Can Destroy Your System",
+      "titleKo": "남는 Op-Amp 핀, 그냥 비워두면 왜 전류가 10배 폭주할까? (플로팅의 함정과 올바른 종단법)",
+      "sourceName": "EE StackExchange & Texas Instruments (SBOA204)",
+      "sourceUrl": "https://electronics.stackexchange.com/questions/576556/unused-opamp-termination-how-does-it-cause-increased-current-consumption",
+      "youtubeUrl": "https://www.youtube.com/watch?v=Ej5LnVglbsg",
+      "summary": [
+        "플로팅 핀의 전계 노이즈 흡수 및 레일-투-레일 발진: 미사용 Op-Amp 입력을 오픈(floating) 상태로 방치하면 수 MΩ~GΩ의 고임피던스 핀이 주변 50/60Hz 유도 노이즈와 RF 표류 전계를 흡수합니다. 100 dB(10만~100만 배) 이상의 거대한 개루프 이득으로 인해 수 mV 노이즈만으로도 출력이 상하 전원 레일을 오가며 고주파 발진(rail-to-rail oscillation)을 일으키고, 내부 출력단 트랜지스터에 막대한 관통 전류(shoot-through current)와 심각한 다이 발열을 유발합니다.",
+        "단일 전원 접지 직결 시의 10배 대기 전류 폭증: 흔한 실수로 양 입력을 접지(GND)에 직결할 경우, 미세한 입력 오프셋 전압(V_OS, 수 mV) 때문에 출력이 0V(음의 레일) 아래로 내려가려다 내부 출력단(하단 FET/BJT)이 완전 포화(heavy saturation) 상태에 빠집니다. RRIO 소자라 하더라도 출력 포화 시 내부 바이어스 회로가 도통하여 무부하 상태에서도 대기 전류(I_Q)가 정격 사양의 최대 10배까지 폭증해 배터리 전력 예산을 완전히 초과할 수 있습니다.",
+        "표준 종단 수칙 (단위 이득 버퍼 + 선형 영역 바이어스): 출력을 반전 입력(-)에 연결해 단위 이득 버퍼(unity-gain buffer)를 만들고, 비반전 입력(+)을 입력 공통모드 전압(V_CM) 및 출력 전압 스윙 범위 내부의 안정된 전압(양전원이면 0V GND, 단일 전원이면 고저항 분배기를 통한 V_DD/2 또는 기판 내 기존 기준 전압)에 바이어스해야 합니다. 비단위이득 안정(decompensated) 소자는 최소 안정 이득 이상의 저항 피드백을 구성해야 합니다."
+      ],
+      "vocab": [
+        {
+          "term": "leave [pins/inputs] floating",
+          "meaning": "(핀이나 입력을) 연결 없이 허공에 띄워두다 (플로팅 상태로 두다)",
+          "tip": "회로 검토나 해외 FAE 기술 문의 시 미사용 핀 방치 문제를 지적할 때 가장 기본적이고 빈출되는 표현입니다."
+        },
+        {
+          "term": "rail-to-rail oscillation",
+          "meaning": "전원 레일 양극단을 오가는 극심한 발진",
+          "tip": "출력이 접지와 VDD 사이를 최대 진폭으로 사각파처럼 맹렬하게 요동치는 현상을 정확히 나타냅니다."
+        },
+        {
+          "term": "quiescent current",
+          "meaning": "대기 전류, 무신호 시 소비 전류 (I_Q)",
+          "tip": "데이터시트의 Supply Current / Quiescent Current 항목으로, 배터리 구동 기기 수명 계산 시 핵심 지표입니다."
+        },
+        {
+          "term": "saturate the output stage",
+          "meaning": "출력단을 포화 상태(레일 고착)에 빠뜨리다",
+          "tip": "오프셋 전압이나 레일 초과 입력으로 인해 출력단 트랜지스터가 완전히 도통되어 선형성을 잃은 상태를 뜻합니다."
+        },
+        {
+          "term": "shoot-through current",
+          "meaning": "관통 전류 (상·하단 트랜지스터 동시 도통 전류)",
+          "tip": "고주파 스위칭이나 과도 상태에서 VDD에서 GND로 저항 없이 직접 흘러버리는 위험한 전류 스파이크를 말합니다."
+        },
+        {
+          "term": "unity-gain buffer",
+          "meaning": "단위 이득 버퍼 (전압 팔로워, Gain = 1)",
+          "tip": "전압 증폭 없이 임피던스 변환만 수행하며, 미사용 op-amp를 안정적인 선형 상태로 묶어둘 때의 기본 회로입니다."
+        },
+        {
+          "term": "blow the power budget",
+          "meaning": "전력 예산(배터리 수명 계획)을 완전히 날려버리다/초과하다",
+          "tip": "설계 회의나 디자인 리뷰에서 저전력 사양 달성이 실패했을 때 네이티브 엔지니어들이 쓰는 생생한 구어 표현입니다."
+        }
+      ],
+      "script": [
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Alex, I am reviewing a quad op-amp schematic, and the designer left two unused channels with all their pins completely floating. Is that really a big deal?",
+          "ko": "Alex, 4채널 op-amp 회로도를 리뷰 중인데, 설계자가 남는 2개 채널의 모든 핀을 아무 연결 없이 그냥 플로팅으로 비워뒀더라고요. 이게 정말 그렇게 심각한 문제인가요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "It is a huge deal, Jamie! Leaving op-amp inputs floating is practically inviting a disaster. Those high-impedance inputs act like little antennas, picking up stray 60-hertz hum and RF noise from the air.",
+          "ko": "엄청나게 심각한 문제입니다, Jamie! Op-amp 입력을 플로팅 상태로 두는 건 대재앙을 부르는 것과 같아요. 고임피던스 입력 핀이 작은 안테나 역할을 해서 공기 중의 60Hz 험 노이즈와 RF 잡음을 그대로 흡수하거든요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Because the open-loop gain is astronomical—often over 100 dB, or more than a hundred thousand times!",
+          "ko": "개루프 이득이 천문학적으로 높으니까요—보통 100dB 이상, 즉 10만 배가 넘잖아요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Exactly! Even a tiny millivolt of picked-up electrostatic noise drives the op-amp crazy. The output violently slams back and forth between the power rails, causing rail-to-rail oscillation at high frequencies.",
+          "ko": "정확해요! 정전기로 유도된 고작 몇 밀리볼트짜리 노이즈만으로도 op-amp는 미쳐 날뜁니다. 출력이 전원 레일 양극단을 사납게 때리며 고주파에서 레일-투-레일 발진을 일으키죠."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Wow, and during those blazing fast transitions, both the upper and lower output transistors conduct simultaneously—generating massive shoot-through current!",
+          "ko": "와, 게다가 그 눈 깜짝할 새의 고속 전환 동안 상단과 하단 출력 트랜지스터가 동시에 도통하면서 막대한 관통 전류(shoot-through)가 발생하겠네요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Spot on. That shoot-through current heats up the silicon die, spikes the quiescent current, and injects severe substrate crosstalk right into the active channels you are actually using.",
+          "ko": "딱 맞아요. 그 관통 전류가 실리콘 다이를 달구고, 대기 전류를 치솟게 하며, 실제 사용 중인 활성 채널에 기판을 통한 심각한 크로스토크 노이즈를 뿜어냅니다."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Yikes! So some engineers try a quick fix: they tie both inputs straight to ground or short them together. That should keep it quiet, right?",
+          "ko": "으악! 그래서 어떤 엔지니어들은 임기응변으로 두 입력을 접지(GND)에 직결하거나 서로 쇼트시켜 버리던데요. 그러면 조용해지지 않나요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "That is another classic trap, especially on single-supply designs! Because of input offset voltage, one input is always slightly different from the other by a few millivolts.",
+          "ko": "그것도 전형적인 함정입니다, 특히 단일 전원 설계에서는요! 입력 오프셋 전압(V_OS) 때문에 한쪽 입력이 다른 쪽보다 항상 몇 밀리볼트 정도 높거나 낮기 마련이거든요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Ah! If the non-inverting pin is even slightly below the inverting pin, the op-amp tries to drive the output below ground—which is physically impossible!",
+          "ko": "아! 비반전(+) 핀이 반전(-) 핀보다 아주 조금이라도 낮으면, op-amp는 출력을 접지(0V) 아래로 내리려고 용을 쓸 텐데 그건 물리적으로 불가능하잖아요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Precisely. That saturates the output stage against the negative rail. In many modern op-amps, heavy output saturation triggers internal bias circuits to dump current—spiking supply current up to ten times the datasheet max!",
+          "ko": "바로 그겁니다. 그러면 출력단이 음의 전원 레일에 처박혀 완전 포화에 빠지죠. 많은 최신 op-amp에서는 심각한 출력 포화 시 내부 바이어스 회로가 과전류를 방출해서, 공급 전류가 데이터시트 최대치의 10배까지 치솟습니다!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Ten times?! That would completely blow the power budget on any battery-operated device! So what is the foolproof termination recipe?",
+          "ko": "10배라고요?! 배터리로 구동되는 기기라면 전력 예산을 완전히 날려버리겠네요! 그렇다면 실패 없는 확실한 종단 레시피는 무엇인가요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Wire the unused op-amp as a unity-gain buffer—tie the output directly back to the inverting input. Then bias the non-inverting input to a clean DC voltage right in the middle of its linear common-mode range!",
+          "ko": "미사용 op-amp를 단위 이득 버퍼로 구성하세요—출력을 반전(-) 입력에 바로 묶어주는 거죠. 그런 다음 비반전(+) 입력을 선형 공통 모드 범위 한가운데의 깨끗한 직류 전압에 바이어스해 두는 겁니다!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "On dual supplies, ground the non-inverting input; on single supplies, bias it to mid-supply with a high-value voltage divider or tap an existing reference rail. Keep it linear, keep it quiet!",
+          "ko": "양전원이라면 비반전 입력을 접지(0V)에 묶고, 단일 전원이라면 고저항 분배기로 중간 전압(VDD/2)에 바이어스하거나 기존 기준 전압을 끌어다 쓰면 되겠네요. 선형 상태로 유지해서 조용하게 잠재우는 것, 꼭 기억할게요!"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "1. 멀티채널 Op-Amp에서 사용하지 않는 채널의 입력 핀을 아무것에도 연결하지 않고 허공에 띄워둘(floating) 경우 발생하는 가장 치명적인 문제는?",
+          "options": [
+            "입력단 바이어스 전류가 0이 되어 내부 회로가 완전히 절전 모드로 진입한다.",
+            "높은 입력 임피던스가 표류 전계 노이즈를 흡수하고, 거대한 개루프 이득(A_OL)으로 인해 출력이 레일-투-레일 발진을 일으켜 관통 전류와 크로스토크를 유발한다.",
+            "출력 전압이 정확히 전원 전압의 중간(V_DD/2)에 영구 고정되어 주변 신호를 감쇠시킨다."
+          ],
+          "answer": 1,
+          "explain": "미사용 입력 핀을 오픈시키면 공기 중 표류 전계와 노이즈가 흡수되며, 100dB(10만 배) 이상의 개루프 이득으로 인해 출력이 상하 레일을 오가며 고주파 발진을 일으킵니다. 이로 인해 상·하단 FET 동시 도통에 의한 관통 전류 발생, 다이 온도 상승, 인접 채널 간 간섭(crosstalk)이 발생합니다."
+        },
+        {
+          "q": "2. 단일 전원(Single-supply, 0~5V) Op-Amp에서 미사용 채널의 입력을 단순히 접지(GND)에 직결했을 때 대기 전류(I_Q)가 정격의 최대 10배까지 폭증할 수 있는 근본 원인은?",
+          "options": [
+            "단일 전원 소자는 접지에 연결되면 내부 ESD 보호 다이오드가 영구 파손되기 때문에",
+            "입력 오프셋 전압(V_OS)으로 인해 출력이 0V 아래로 내려가려다 출력단 트랜지스터가 포화(saturation)되어 내부 바이어스 전류가 과도하게 유입되기 때문에",
+            "접지 루프 저항이 커져서 피드백 루프의 위상 여유(phase margin)가 180도 이상 증가하기 때문에"
+          ],
+          "answer": 1,
+          "explain": "비반전 입력을 접지(0V)에 묶더라도 미세한 입력 오프셋 전압(V_OS)으로 인해 출력이 음의 레일(0V) 아래로 구동되려 합니다. 이로 인해 출력단이 과포화(hard saturation) 상태에 고착되며, 많은 연산증폭기에서 포화 복구용 내부 바이어스 회로가 도통하여 대기 전류가 규격치의 2~10배까지 급증하게 됩니다."
+        },
+        {
+          "q": "3. 텍사스 인스트루먼트(TI) 등 주요 반도체 제조사가 권장하는 미사용 Op-Amp의 가장 표준적이고 안전한 종단(Termination) 방법은?",
+          "options": [
+            "출력을 반전 입력(-)에 연결하여 단위 이득 버퍼를 만들고, 비반전 입력(+)을 입력 및 출력 선형 범위 내의 안정된 전압(예: 단일 전원 시 V_DD/2)에 연결한다.",
+            "반전 입력과 비반전 입력을 서로 쇼트시킨 뒤, 출력을 전원 전압(V_DD)에 직결한다.",
+            "모든 핀을 0.1 µF 커패시터를 통해 접지로 바이패스하고 개루프(Open-loop) 상태를 유지한다."
+          ],
+          "answer": 0,
+          "explain": "출력을 반전 입력(-)에 연결해 부귀환(Negative Feedback) 단위 이득 버퍼를 구성하고, 비반전 입력(+)을 공통 모드 입력 전압 및 선형 출력 범위 내부(양전원이면 GND, 단일 전원이면 저항 분배기 등을 통한 V_DD/2)로 바이어스해야 포화나 발진 없이 최소 대기 전류 상태를 유지할 수 있습니다."
+        }
+      ],
+      "writingDrill": {
+        "promptKo": "미사용 op-amp를 단위 이득 버퍼로 구성하고 비반전 입력을 중간 전압에 바이어스하면, 출력 포화와 과도한 대기 전류를 방지할 수 있다.",
+        "hints": [
+          "configure the unused op-amp as a unity-gain buffer",
+          "bias the non-inverting input to mid-supply",
+          "prevent output saturation and excessive quiescent current"
+        ],
+        "sampleAnswer": "Configuring the unused op-amp as a unity-gain buffer and biasing the non-inverting input to mid-supply prevents output saturation and excessive quiescent current."
+      }
     }
   ]
 }
