@@ -732,6 +732,182 @@
         ],
         "sampleAnswer": "Configuring the unused op-amp as a unity-gain buffer and biasing the non-inverting input to mid-supply prevents output saturation and excessive quiescent current."
       }
+    },
+    {
+      "id": "ep05",
+      "number": 5,
+      "date": "2026-12-26",
+      "category": "전원·아날로그",
+      "duration": "약 2분 40초 (10분 루틴)",
+      "titleEn": "LDO Operational Corners: Why Low Headroom Destroys PSRR",
+      "titleKo": "효율 높이려 LDO 헤드룸을 줄였다가 노이즈 폭주? 저헤드룸과 PSRR 급락의 함정",
+      "sourceName": "Analog Devices (Analog Dialogue Vol. 48)",
+      "sourceUrl": "https://www.analog.com/en/resources/analog-dialogue/articles/ldo-operational-corners.html",
+      "youtubeUrl": "https://www.youtube.com/watch?v=OuIXl8igMsM",
+      "docUrl": "",
+      "summary": [
+        "헤드룸(VIN - VOUT) 축소 시 PSRR 절벽 현상: LDO 효율을 높이기 위해 입출력 전압 차(headroom)를 줄이면, 내부 PMOS 패스 트랜지스터가 포화 영역(saturation region)에서 선형 영역(triode region)으로 밀려나면서 제어 루프 이득이 급감합니다. 실제로 초저노이즈 LDO(ADM7160, 2.5 V, 200 mA, 100 kHz)는 헤드룸을 1 V에서 500 mV로 줄일 때 PSRR이 5 dB 감소하지만, 500 mV에서 300 mV로 줄이면 무려 18 dB 이상 급락합니다.",
+        "최악 조건 공차와 패스 FET 전압 강하의 숨은 함정: 3.8 V 전원(-3% 공차)으로 3.3 V LDO(+1.5% 공차)를 구동하면 500 mV일 줄 알았던 헤드룸이 실제로는 336.5 mV로 줄어듭니다. 여기에 패스 FET 저항(RDSON + 배선/본드와이어 약 1 Ω)과 200 mA 부하에 의한 200 mV 전압 강하까지 빼면 실제 FET 양단 여유 전압(VDS)은 136.5 mV뿐이어서 데이터시트 정격 55 dB PSRR에 한참 못 미치게 됩니다.",
+        "드롭아웃(Dropout) 상태에서는 PSRR이 무의미: 드롭아웃에 진입하면 패스 FET의 가변 저항 성분이 0이 되어 레귤레이션과 능동 노이즈 제거 기능이 사라지고, 단순 저항(RDSON)과 출력 커패시터의 약한 수동 RC 필터로만 동작합니다. ADM7160(100 mA) 실측 시 출력 노이즈는 500 mV 헤드룸에서 9 µV rms였으나, 75 mV에서 18 µV rms(스퍼 포함 27 µV rms), 드롭아웃(65 mV)에서는 53 µV rms(스퍼 포함 109 µV rms)로 급등해 입력 전원 노이즈(56 µV rms / 스퍼 포함 104 µV rms)가 그대로 통과합니다."
+      ],
+      "vocab": [
+        {
+          "term": "headroom voltage",
+          "meaning": "헤드룸 전압 (LDO 입력과 출력 사이의 여유 전압, VIN - VOUT)",
+          "tip": "효율(발열)과 노이즈 제거 성능(PSRR) 사이의 트레이드오프를 논의할 때 가장 핵심이 되는 파라미터 용어입니다."
+        },
+        {
+          "term": "in dropout",
+          "meaning": "드롭아웃 상태에 있는 (레귤레이션 유지 한계를 벗어난)",
+          "tip": "LDO가 더 이상 전압을 능동 제어하지 못하고 단순 직렬 스위치/저항처럼 동작하는 한계 상태를 뜻합니다."
+        },
+        {
+          "term": "come at the cost of",
+          "meaning": "~을 대가로 얻다, ~의 희생이 따르다",
+          "tip": "원문 표현('high efficiency comes at the cost of increased power-supply noise')처럼 공학적 트레이드오프를 설명할 때 만능으로 쓰입니다."
+        },
+        {
+          "term": "fall far short of",
+          "meaning": "(기대치·규격에) 한참 못 미치다",
+          "tip": "데이터시트 스펙 대비 실측 성능이 크게 미달할 때('fall far short of the published 55 dB spec') 매우 자연스러운 표현입니다."
+        },
+        {
+          "term": "worst-case tolerance",
+          "meaning": "최악 조건 공차 (상한·하한 오차가 가장 불리하게 겹친 조건)",
+          "tip": "공칭(nominal) 값으로만 계산했다가 양산 산포에서 마진이 무너지는 문제를 짚을 때 필수입니다."
+        },
+        {
+          "term": "poke through the noise floor",
+          "meaning": "노이즈 플로어 위로 불쑥 튀어나오다",
+          "tip": "스펙트럼 분석기 화면에서 스위칭 스퍼(spur)가 바닥 잡음 위로 뾰족하게 올라오는 모습을 생생하게 묘사하는 원문 표현입니다."
+        },
+        {
+          "term": "clean up noisy supply rails",
+          "meaning": "노이즈가 많은 전원 레일을 깨끗하게 정화하다",
+          "tip": "DC-DC 벅 컨버터 뒷단에 포스트 레귤레이터로 LDO를 배치하는 목적을 한마디로 설명할 때 쓰기 좋습니다."
+        }
+      ],
+      "script": [
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Alex, I could use your advice! We put an ultralow-noise LDO right after a switching buck converter to clean up a noisy supply rail, and to keep power dissipation low, we trimmed the headroom voltage down to 300 millivolts.",
+          "ko": "Alex, 조언이 좀 필요해요! 노이즈가 심한 전원 레일을 정화하려고 스위칭 벅 컨버터 바로 뒷단에 초저노이즈 LDO를 달았거든요. 그런데 발열을 줄이려고 헤드룸 전압을 300mV까지 바짝 줄였어요."
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Ooh, let me guess—your analog circuit is suddenly picking up switching spurs from the buck converter, even though the LDO datasheet promises awesome PSRR?",
+          "ko": "오, 맞춰볼까요—LDO 데이터시트에는 엄청난 PSRR이 적혀 있는데도, 아날로그 회로에 갑자기 벅 컨버터 스위칭 스퍼가 들어오고 있죠?"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Exactly! On the spectrum analyzer, noise spurs above 100 kilohertz started to poke right through the noise floor. Wait—if we aren't in dropout yet, why did the PSRR collapse?",
+          "ko": "정확해요! 스펙트럼 분석기를 보니 100kHz 이상의 노이즈 스퍼들이 노이즈 플로어 위로 불쑥 튀어나오기 시작했어요. 잠깐만요—아직 드롭아웃 상태도 아닌데 왜 PSRR이 무너진 거죠?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Classic LDO operational corner! People love squeezing headroom for high efficiency, but that efficiency comes at the cost of power-supply rejection.",
+          "ko": "전형적인 LDO 동작 한계(operational corner) 문제예요! 다들 효율을 높이려고 헤드룸을 바짝 쥐어짜는 걸 좋아하지만, 그 효율은 전원 리플 제거 능력(PSRR)을 대가로 얻는 거거든요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "What actually happens inside the LDO when headroom gets tight?",
+          "ko": "헤드룸이 빡빡해지면 LDO 내부에서 정확히 무슨 일이 벌어지는 건가요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Normally, the PMOS pass transistor operates in the saturation region, where the control loop has plenty of gain to fight input ripple. But as headroom shrinks, the pass FET gets pushed into the triode region—so loop gain nosedives.",
+          "ko": "평소에는 PMOS 패스 트랜지스터가 포화 영역에서 동작하면서, 제어 루프가 입력 리플을 막아낼 충분한 이득을 확보합니다. 하지만 헤드룸이 줄어들면 패스 FET가 선형(triode) 영역으로 밀려나면서 루프 이득이 급전직하하죠."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Whoa, how sharp is that drop in real numbers?",
+          "ko": "와, 실제 수치로 보면 그 하락폭이 얼마나 가파른가요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Analog Devices tested an ultralow-noise LDO—the ADM7160 at 200 milliamps and 100 kilohertz. Going from 1 volt down to 500 millivolts of headroom only costs 5 dB of PSRR. But dropping from 500 down to 300 millivolts wipes out more than 18 dB!",
+          "ko": "Analog Devices에서 초저노이즈 LDO인 ADM7160을 200mA, 100kHz 조건으로 측정해 봤어요. 헤드룸을 1V에서 500mV로 줄일 때는 PSRR이 5dB만 줄었는데, 500mV에서 300mV로 줄이자 무려 18dB 이상이 한꺼번에 날아가 버렸습니다!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Over 18 dB gone just from shaving off 200 millivolts?! And I bet worst-case tolerances make it even uglier in production.",
+          "ko": "겨우 200mV 줄였는데 18dB 넘게 사라진다고요?! 게다가 양산 단계에서 최악 조건 공차까지 겹치면 훨씬 더 심각해지겠네요."
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "You nailed it! Take a 3.3-volt LDO powered from a 3.8-volt rail—nominally 500 millivolts of headroom. If the input rail runs 3 percent low and the LDO runs 1.5 percent high, your headroom shrinks to just 336.5 millivolts.",
+          "ko": "정확히 짚었어요! 3.8V 레일에서 3.3V LDO를 구동하면 공칭 헤드룸은 500mV죠. 그런데 입력 레일이 -3% 낮게 나오고 LDO 출력이 +1.5% 높게 나오면, 헤드룸은 단숨에 336.5mV로 쪼그라듭니다."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "And we still have to subtract the resistive drop across the pass FET and bond wires, right? If that's 1 ohm at 200 milliamps, that eats another 200 millivolts!",
+          "ko": "거기다 패스 FET와 본드와이어의 저항성 전압 강하까지 빼야 하잖아요, 맞죠? 1옴에 200mA가 흐르면 거기서만 200mV를 또 까먹겠네요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Right! That leaves only 136.5 millivolts across the pass FET, so PSRR falls far short of the published 55 dB spec. Push it all the way into dropout, and noise jumps from 9 microvolts rms to 53 microvolts—over 100 microvolts with spurs—basically passing the raw noisy rail straight through!",
+          "ko": "맞아요! 그럼 패스 FET 양단에는 고작 136.5mV만 남아서, PSRR은 데이터시트에 적힌 55dB 스펙에 한참 못 미치게 됩니다. 여기서 드롭아웃까지 밀어붙이면 노이즈가 9µV rms에서 53µV—스퍼 포함 시 100µV 이상—로 뛰면서 입력단의 거친 노이즈가 그대로 통과해 버리죠!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Lesson learned! I'll check the PSRR versus headroom curve, run a worst-case tolerance stackup, and give this LDO the extra headroom it actually needs.",
+          "ko": "제대로 배웠네요! 헤드룸별 PSRR 그래프를 다시 확인하고, 최악 조건 공차 누적 계산을 돌려서 이 LDO에 꼭 필요한 여유 헤드룸을 넉넉히 확보해야겠어요."
+        }
+      ],
+      "quiz": [
+        {
+          "q": "1. LDO의 헤드룸 전압(VIN - VOUT)이 지나치게 줄어들었을 때 PSRR이 급격히 하락하는 내부 물리적 원인은?",
+          "options": [
+            "출력 커패시터의 ESR이 무한대로 증가하기 때문에",
+            "내부 PMOS 패스 트랜지스터가 포화 영역(saturation)에서 선형 영역(triode)으로 이동하며 제어 루프 이득이 급감하기 때문에",
+            "LDO 내부 기준 전압(Bandgap reference)의 주파수가 100 kHz로 발진하기 때문에"
+          ],
+          "answer": 1,
+          "explain": "헤드룸이 줄어들거나 부하 전류가 커지면 패스 트랜지스터가 포화 영역에서 선형(triode) 영역으로 밀려나 제어 루프 이득이 급감하고, 결과적으로 입력 리플을 억제하는 PSRR이 급락합니다."
+        },
+        {
+          "q": "2. 3.8 V(-3%) 입력과 3.3 V(+1.5%) LDO의 최악 조건 공차 조합에서 패스 FET 저항 1 Ω에 200 mA가 흐를 때, 패스 FET 양단에 남는 실제 여유 전압(VDS)은 약 얼마인가?",
+          "options": [
+            "약 500 mV",
+            "약 336.5 mV",
+            "약 136.5 mV"
+          ],
+          "answer": 2,
+          "explain": "입력 하한(3.686 V)과 출력 상한(3.3495 V)의 차이는 336.5 mV이며, 여기서 패스 FET 및 배선 저항(1 Ω × 200 mA = 200 mV) 전압 강하를 추가로 빼면 실제 여유 전압은 136.5 mV만 남습니다."
+        },
+        {
+          "q": "3. LDO가 완전히 드롭아웃(in dropout) 상태에 진입했을 때의 동작 특성에 대한 설명으로 가장 올바른 것은?",
+          "options": [
+            "제어 루프 이득이 0에 가까워져 능동 노이즈 제거가 멈추고, 단순 저항(RDSON)과 출력 커패시터로 이루어진 약한 수동 RC 필터처럼 동작한다.",
+            "패스 FET가 완전히 차단되어 출력 노이즈가 0 µV rms로 줄어든다.",
+            "PSRR이 오히려 데이터시트 최대치보다 18 dB 이상 향상된다."
+          ],
+          "answer": 0,
+          "explain": "드롭아웃 상태에서는 패스 FET의 가변 저항 성분이 0이 되어 레귤레이션 기능을 상실하므로, 단순 RDSON과 출력 커패시터의 수동 RC 필터 역할만 남아 입력 전원 노이즈와 스퍼가 거의 그대로 출력에 나타납니다."
+        }
+      ],
+      "writingDrill": {
+        "promptKo": "헤드룸 전압을 너무 줄이면 효율은 올라가지만, 최악 조건 공차에서는 PSRR이 데이터시트 스펙에 한참 못 미칠 수 있다.",
+        "hints": [
+          "comes at the cost of",
+          "worst-case tolerance",
+          "fall far short of"
+        ],
+        "sampleAnswer": "Reducing the headroom voltage improves efficiency, but it comes at the cost of PSRR, which can fall far short of the datasheet spec under worst-case tolerance."
+      }
     }
   ]
 }
