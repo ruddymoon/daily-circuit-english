@@ -908,6 +908,182 @@
         ],
         "sampleAnswer": "Reducing the headroom voltage improves efficiency, but it comes at the cost of PSRR, which can fall far short of the datasheet spec under worst-case tolerance."
       }
+    },
+    {
+      "id": "ep06",
+      "number": 6,
+      "date": "2026-12-27",
+      "category": "기초원리·포럼Q&A",
+      "duration": "약 2분 40초 (10분 루틴)",
+      "titleEn": "Why P-Channel MOSFET Reverse Polarity Circuits Look Wired Backwards",
+      "titleKo": "역전압 보호용 P-MOSFET, 회로도에 왜 거꾸로 그려져 있을까? (바디 다이오드와 양방향 도통의 비밀)",
+      "sourceName": "EE StackExchange",
+      "sourceUrl": "https://electronics.stackexchange.com/questions/646983/reverse-polarity-protection-circuits-all-seem-wrong",
+      "youtubeUrl": "https://www.youtube.com/watch?v=IrB-FPcv1Dc",
+      "docUrl": "",
+      "summary": [
+        "P-MOSFET을 '거꾸로(Drain→입력, Source→부하)' 다는 진짜 이유: MOSFET 채널은 켜지면 양방향으로 도통(conduct in both directions)하지만, 내부 기생 바디 다이오드(body diode)는 Drain에서 Source 방향으로만 흐릅니다. 만약 평소처럼 Source를 입력에 달면 역전압 시 게이트가 꺼져 있어도 바디 다이오드가 순방향 도통해 보호 목적이 완전히 무력화(defeat the purpose)됩니다. 반대로 Drain을 입력에 연결하면 정상 연결 시 바디 다이오드가 먼저 도통해 Source 전압을 띄우고, 즉시 음의 VGS가 걸리며 채널이 켜져 바디 다이오드를 단락(short out)시킵니다.",
+        "직렬 다이오드 대비 90% 이상 발열 절감: 2 A 부하에서 일반 실리콘 다이오드(VF ≈ 0.7 V)는 1.4 W, 쇼트키 다이오드(VF ≈ 0.4 V)도 0.8 W를 열로 버립니다. 반면 RDS(on) = 25 mΩ인 P-MOSFET을 쓰면 전압 강하가 50 mV(I × RDS(on)), 전력 손실은 0.1 W(I² × RDS(on))에 불과해 실리콘 다이오드 대비 발열을 14분의 1(90% 이상 절감)로 줄일 수 있습니다.",
+        "실무 필수 함정 2가지 (VGS(max) 파괴 & 역전류 미차단): 100 V 내압 MOSFET이라도 게이트-소스 최대 정격(VGS(max))은 보통 ±12~20 V에 불과하므로, 24~30 V 전원이나 서지 환경에서는 Source-Gate 사이에 10~12 V 제너 다이오드와 풀다운 저항을 달아 VGS를 클램핑(clamp)해야 합니다. 또한 켜진 MOSFET은 양방향 도통하므로 출력 측 백업 배터리·대용량 캡에서 입력으로 거꾸로 흐르는 역전류까지 막아야 한다면 아이디얼 다이오드 컨트롤러가 필요합니다."
+      ],
+      "vocab": [
+        {
+          "term": "reverse polarity protection",
+          "meaning": "역전압(역극성) 보호 회로",
+          "tip": "배터리나 DC 어댑터를 +/- 반대로 연결했을 때 보드 소손을 막는 보호 회로를 지칭하는 표준 용어입니다."
+        },
+        {
+          "term": "conduct in both directions",
+          "meaning": "양방향으로 전류를 도통시키다",
+          "tip": "MOSFET이 켜졌을 때(ON 상태) 드레인↔소스 어느 쪽으로도 전류가 흐르는 대칭적 특성을 설명하는 원문 핵심 표현입니다."
+        },
+        {
+          "term": "body diode",
+          "meaning": "바디 다이오드 (MOSFET 내부에 구조적으로 존재하는 기생 다이오드)",
+          "tip": "회로도 심볼에 바디 다이오드를 명시적으로 그려두어야 역극성·전원 차단 해석 시 치명적인 실수를 예방할 수 있습니다."
+        },
+        {
+          "term": "short out [the diode]",
+          "meaning": "(다이오드 등을) 저저항 경로로 단락시켜 우회(바이패스)하다",
+          "tip": "정상 연결 시 MOSFET 채널의 낮은 RDS(on)가 바디 다이오드를 바이패스해 전압 강하를 없애는 동작을 한마디로 표현합니다."
+        },
+        {
+          "term": "defeat the purpose",
+          "meaning": "본래의 목적을 무력화하다, 취지를 망치다",
+          "tip": "회로 리뷰나 기술 토론에서 잘못된 배치·부품 선정이 설계 의도를 깨뜨릴 때 원어민 엔지니어들이 즐겨 쓰는 표현입니다."
+        },
+        {
+          "term": "clamp the gate-to-source voltage",
+          "meaning": "게이트-소스 전압(VGS)을 안전 수준으로 클램핑(제한)하다",
+          "tip": "고전압 레일이나 핫플러그 스파이크로부터 MOSFET 게이트 산화막을 보호하기 위해 제너 다이오드를 붙일 때 필수 표현입니다."
+        },
+        {
+          "term": "maintain my sanity",
+          "meaning": "정신 건강을 지키다, 헷갈리지 않고 명쾌하게 유지하다",
+          "tip": "포럼 원문('always use MOSFET symbols with the body diode shown—it helps me maintain my sanity')처럼 동료와 편하게 설계 팁을 나눌 때 재치 있는 구어 표현입니다."
+        }
+      ],
+      "script": [
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Alex, I saw a super relatable post on Electrical Engineering Stack Exchange today—literally titled 'Reverse polarity protection circuits all seem wrong'!",
+          "ko": "Alex, 오늘 EE 스택익스체인지에서 엄청 공감 가는 글을 봤어요—제목이 말 그대로 '역전압 보호 회로가 전부 틀려 보인다'였거든요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Haha, let me guess! Someone saw a P-channel MOSFET with its drain wired to the battery input and its source wired to the load, and thought every schematic on the internet was backwards?",
+          "ko": "하하, 맞춰볼까요! P-채널 MOSFET의 드레인이 배터리 입력에, 소스가 부하 쪽에 연결된 걸 보고 인터넷에 있는 회로도가 전부 거꾸로 그려진 줄 알았죠?"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Bingo! Honestly, it threw me off the first time too. In normal P-FET switching, current flows from source to drain—so why on earth do we flip it backwards here?",
+          "ko": "정답이에요! 솔직히 저도 처음 봤을 때 엄청 헷갈렸거든요. 보통 P-FET 스위칭에서는 전류가 소스에서 드레인으로 흐르는데, 여기서는 도대체 왜 거꾸로 뒤집어 다는 건가요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Two big secrets! First, once a MOSFET channel turns on, it's basically a resistor—it can conduct in both directions equally well. Second, you have to respect the internal body diode.",
+          "ko": "두 가지 큰 비밀이 있어요! 첫째, MOSFET 채널이 일단 켜지면 본질적으로 저항과 같아서 양방향으로 똑같이 잘 도통합니다. 둘째, 내부 바디 다이오드 방향을 반드시 지켜야 하죠."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Right! If you wired the P-FET the usual way—source to input—what would happen when someone plugs the battery in backwards?",
+          "ko": "맞아요! 만약 P-FET을 평소처럼 소스를 입력 쪽에 연결해 두면, 누가 배터리를 거꾸로 꽂았을 때 무슨 일이 벌어지나요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Even though the gate holds the channel off, the body diode becomes forward-biased and dumps reverse current straight into your board! That completely defeats the purpose of the circuit.",
+          "ko": "게이트가 채널을 꺼두더라도 바디 다이오드가 순방향 바이어스가 걸려서 역전류를 보드로 그대로 쏟아부어 버립니다! 회로 본래의 목적을 완전히 무력화하는 거죠."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Got it! So when we put the drain toward the input and pull the gate to ground, walk me through what happens at startup on a 10-volt rail.",
+          "ko": "이해했어요! 그럼 드레인을 입력 쪽에 두고 게이트를 접지에 묶었을 때, 10V 전원을 정상 연결하면 스타트업 순간에 어떤 일이 일어나는지 짚어주세요."
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "At power-up, current starts flowing through the forward-biased body diode from drain to source, dropping about 0.7 to 1 volt. That lifts the source up to 9 volts while the gate sits at zero—giving a gate-to-source voltage of minus 9 volts!",
+          "ko": "전원이 켜지는 순간, 순방향 바이어스된 바디 다이오드를 통해 드레인에서 소스로 전류가 흐르며 약 0.7~1V가 강하합니다. 그러면 소스가 9V까지 올라가고 게이트는 0V에 있으므로 게이트-소스 전압(VGS)이 -9V가 되죠!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "And minus 9 volts easily beats the threshold voltage, so the channel snaps wide open and shorts out the body diode!",
+          "ko": "그리고 -9V는 문턱 전압을 가뿐히 넘으니 채널이 활짝 열리면서 바디 다이오드를 단락(바이패스)시켜 버리는 거네요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Exactly! At 2 amps, a regular silicon diode drops 0.7 volts and wastes 1.4 watts of heat. A 25-milliohm P-FET drops just 50 millivolts and dissipates only 0.1 watts—cutting heat loss by over 90 percent!",
+          "ko": "정확해요! 2A 부하에서 일반 실리콘 다이오드는 0.7V가 떨어지고 1.4W를 열로 버립니다. 반면 25mΩ P-FET은 고작 50mV 강하에 발열이 0.1W뿐이라 열 손실을 90% 이상 줄여주죠!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "And when the battery is reversed, the body diode is reverse-biased, no current flows, and the channel stays off. Wait—what's the catch if I use this on a 24-volt or 30-volt system?",
+          "ko": "그리고 배터리를 반대로 꽂으면 바디 다이오드가 역바이어스로 막아주고 전류가 안 흐르니 채널도 꺼진 채 유지되고요. 잠깐, 이걸 24V나 30V 시스템에 쓸 때 주의할 점은 뭔가요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Watch out for maximum gate-to-source voltage! Even a 100-volt MOSFET often has a gate limit of only plus or minus 20 volts. Add a 10-volt Zener diode between source and gate plus a pull-down resistor to clamp VGS safely.",
+          "ko": "최대 게이트-소스 전압(VGS(max))을 조심하세요! 100V 내압 MOSFET이라도 게이트 한계는 보통 ±20V에 불과하거든요. 소스와 게이트 사이에 10V 제너 다이오드와 풀다운 저항을 달아 VGS를 안전하게 클램핑해야 합니다."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "And remember that an on MOSFET still conducts bidirectionally—so if I need to stop a backup battery from back-feeding the input, I'll step up to an ideal diode controller. Oh, and I'm definitely using MOSFET symbols with the body diode drawn explicitly to maintain my sanity!",
+          "ko": "게다가 켜진 MOSFET은 여전히 양방향 도통하니까, 백업 배터리가 입력으로 역류하는 것까지 막아야 하면 아이디얼 다이오드 컨트롤러를 써야겠네요. 아, 그리고 정신 건강을 지키기 위해 앞으로 회로도에 바디 다이오드가 그려진 MOSFET 심볼을 꼭 써야겠어요!"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "1. 역전압 보호 회로에서 P-채널 MOSFET의 드레인(Drain)을 입력 측에, 소스(Source)를 부하 측에 '거꾸로' 연결하는 근본적인 이유는?",
+          "options": [
+            "MOSFET은 구조상 드레인에서 소스로만 전류가 흐를 수 있기 때문에",
+            "역전압 인가 시 내부 기생 바디 다이오드가 역바이어스(차단) 상태가 되도록 하기 위해",
+            "게이트 저항 없이도 스위칭 속도를 10배 높이기 위해"
+          ],
+          "answer": 1,
+          "explain": "MOSFET 채널은 켜지면 양방향 도통하지만, 내부 바디 다이오드는 한 방향(P-FET 기준 Drain→Source)으로만 도통합니다. 드레인을 입력에 두어야 역전압 시 바디 다이오드가 역바이어스로 차단되며, 정상 연결 시에는 채널이 켜져 바디 다이오드를 단락(short out)시킵니다."
+        },
+        {
+          "q": "2. 2 A 전류가 흐르는 회로에서 일반 실리콘 다이오드(VF = 0.7 V) 대신 RDS(on) = 25 mΩ인 P-채널 MOSFET을 사용했을 때의 전압 강하와 발열 손실은?",
+          "options": [
+            "전압 강하 50 mV, 발열 손실 0.1 W (실리콘 다이오드 1.4 W 대비 90% 이상 절감)",
+            "전압 강하 700 mV, 발열 손실 1.4 W (실리콘 다이오드와 동일)",
+            "전압 강하 25 mV, 발열 손실 0.025 W"
+          ],
+          "answer": 0,
+          "explain": "V = I × RDS(on) = 2 A × 0.025 Ω = 50 mV이고, P = I² × RDS(on) = 4 × 0.025 = 0.1 W입니다. 실리콘 다이오드(0.7 V × 2 A = 1.4 W) 대비 전력 손실을 14분의 1 수준(90% 이상)으로 줄입니다."
+        },
+        {
+          "q": "3. 24 V~30 V 전원 레일에 P-MOSFET 역전압 보호 회로를 적용할 때, 소스와 게이트 사이에 제너 다이오드(예: 10 V)와 저항을 추가하는 이유는?",
+          "options": [
+            "바디 다이오드의 순방향 전압 강하를 0 V로 만들기 위해",
+            "입력 전압이나 서지가 MOSFET의 최대 게이트-소스 정격(VGS(max), 보통 ±12~20 V)을 초과해 게이트 산화막이 파괴되는 것을 막기 위해",
+            "출력 측 백업 배터리의 역전류(back-feeding)를 완전히 차단하기 위해"
+          ],
+          "answer": 1,
+          "explain": "드레인-소스 내압(VDS)이 60~100 V인 MOSFET이라도 VGS(max)는 보통 ±12~20 V에 불과합니다. Source-Gate 사이에 제너 다이오드를 배치해 VGS를 안전 범위(예: -10 V)로 클램핑(clamp)해야 게이트 파괴를 방지할 수 있습니다."
+        }
+      ],
+      "writingDrill": {
+        "promptKo": "정상 극성에서는 MOSFET 채널이 켜져 바디 다이오드를 단락시키고, 제너 다이오드가 게이트-소스 전압을 안전하게 클램핑해 준다.",
+        "hints": [
+          "shorts out the body diode",
+          "clamps the gate-to-source voltage",
+          "under normal polarity"
+        ],
+        "sampleAnswer": "Under normal polarity, the MOSFET channel turns on and shorts out the body diode, while a Zener diode safely clamps the gate-to-source voltage."
+      }
     }
   ]
 }
