@@ -1084,6 +1084,182 @@
         ],
         "sampleAnswer": "Under normal polarity, the MOSFET channel turns on and shorts out the body diode, while a Zener diode safely clamps the gate-to-source voltage."
       }
+    },
+    {
+      "id": "ep07",
+      "number": 7,
+      "date": "2026-12-28",
+      "category": "전원·아날로그",
+      "duration": "약 2분 40초 (10분 루틴)",
+      "titleEn": "MLCC DC Bias Trap: Why Your 4.7 µF Ceramic Cap Becomes 0.33 µF",
+      "titleKo": "4.7 µF MLCC가 회로에선 0.33 µF로 쪼그라든다? 세라믹 커패시터 DC 바이어스의 함정",
+      "sourceName": "EDN (Mark Fortunato) & Murata",
+      "sourceUrl": "https://www.edn.com/temp-and-voltage-variation-of-ceramic-caps-or-why-your-4-7-uf-part-becomes-0-33-uf/",
+      "youtubeUrl": "https://www.youtube.com/watch?v=Tfatk7wmnhs",
+      "docUrl": "",
+      "summary": [
+        "LCR 미터에선 정상인데 회로에선 용량 70~93% 실종: 티탄산바륨(BaTiO3) 기반 Class 2/3 강유전체 MLCC는 직류 전압(DC bias)이 걸리면 내부 분극(spontaneous polarization)이 포화되어 유전율과 실효 정전용량(effective capacitance)이 급감합니다. EDN 실측 사례에서 4.7 µF / 16 V / 0805 X7R 커패시터는 12 V 바이어스 시 1.5 µF(공칭 대비 약 32%)로 떨어졌고, 4.7 µF / 6.3 V / 0603 Y5V 부품은 5 V 인가 시 공칭 대비 92.9% 감소한 0.33 µF(14분의 1)까지 급락했습니다.",
+        "같은 X7R도 다 똑같지 않다 (전압 계수 규격 부재 & 패키지 크기의 위력): X7R 표기는 오직 온도 특성(-55~+125 °C에서 ±15%)만 보장할 뿐 전압 계수(voltage coefficient) 규격은 전혀 없습니다. 같은 패키지 안에서 내압(예: 16 V → 25 V)만 올리는 것보다 유전체 두께·부피가 큰 패키지로 키우는 것이 훨씬 효과적이어서, 동일 4.7 µF / 16 V X7R을 0805에서 1206으로 바꾸기만 해도 12 V 바이어스 실효 용량이 1.5 µF에서 3.4 µF로 두 배 이상 회복되었습니다.",
+        "실무 설계 및 대체품(2nd Source) 수칙: 0805 크기를 유지해야 한다면 RC 저항을 5배 키우고 1.0 µF X7R로 낮춰 공칭 대비 약 85% 실효 용량을 유지하는 등 체적 효율(volumetric efficiency)과 바이어스 마진의 균형을 맞춰야 합니다. 정밀 타이밍·필터에는 DC 바이어스·압전 잡음이 없는 Class 1 C0G(NP0)를 사용하고, 전원용 X7R/X5R은 반드시 제조사 DC 바이어스 곡선(Murata SimSurfing 등)을 확인해 특정 제조사·파트넘버 단위로 지정해야 합니다."
+      ],
+      "vocab": [
+        {
+          "term": "DC bias characteristic",
+          "meaning": "DC 바이어스 특성 (직류 전압 인가 시 MLCC 실효 정전용량이 감소하는 현상)",
+          "tip": "전원 리플 필터나 DC-DC 루프 안정성 리뷰 시 'DC bias derating'과 함께 가장 자주 쓰이는 핵심 용어입니다."
+        },
+        {
+          "term": "effective capacitance",
+          "meaning": "실효 정전용량 (실제 동작 전압·온도 조건에서 회로가 체감하는 진짜 용량)",
+          "tip": "데이터시트 표기값(nominal capacitance)과 대비해 실제 마진 계산 기준을 강조할 때 필수 표현입니다."
+        },
+        {
+          "term": "not all [X7Rs] are created equal",
+          "meaning": "같은 규격(X7R)이라고 해서 다 성능이 똑같은 것은 아니다",
+          "tip": "동일 사양 표기의 대체품(2nd source)이나 소형 패키지로 바꿨을 때 발생하는 성능 편차를 지적할 때 아주 자연스럽습니다."
+        },
+        {
+          "term": "voltage coefficient",
+          "meaning": "전압 계수 (인가 전압에 따른 정전용량·저항 등의 변화율)",
+          "tip": "온도 계수(temperature coefficient)와 짝을 이루며, X7R/X5R 규격에는 전압 계수 보장이 없음을 짚을 때 핵심입니다."
+        },
+        {
+          "term": "volumetric efficiency",
+          "meaning": "체적 효율 (단위 부피당 정전용량 저장 밀도)",
+          "tip": "패키지를 작게(0402/0603) 만들수록 체적 효율은 올라가지만 DC 바이어스 특성은 악화되는 트레이드오프를 설명할 때 씁니다."
+        },
+        {
+          "term": "below nominal",
+          "meaning": "공칭(표기) 값 미만으로 떨어진",
+          "tip": "원문 표현('92.9% below nominal')처럼 실측치가 데이터시트 정격 표기값보다 얼마나 낮아졌는지 수치로 보고할 때 깔끔합니다."
+        },
+        {
+          "term": "piezoelectric effect",
+          "meaning": "압전 효과 (전압 변화에 따라 강유전체 MLCC가 수축·팽창하며 가청 소음·마이크로포닉을 유발)",
+          "tip": "Class 2 MLCC에서 나는 보드 울음소리(singing capacitor)나 오디오 왜곡 원인을 설명할 때 쓰는 표현입니다."
+        }
+      ],
+      "script": [
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Alex, I'm going crazy debugging this RC timing circuit! The time constant is way too fast, so I desoldered the 4.7-microfarad X7R ceramic cap and measured it on the LCR meter—and it reads a spotless 4.7 microfarads!",
+          "ko": "Alex, 이 RC 타이밍 회로 디버깅하다가 미치겠어요! 시정수가 너무 빠르게 나오길래 4.7µF X7R 세라믹 커패시터를 떼어내서 LCR 미터로 찍어봤는데, 완벽하게 4.7µF가 나오거든요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Haha, welcome to the classic ceramic capacitor reeducation! Tell me—what DC voltage is sitting across that cap in your circuit, and what package size did you pick?",
+          "ko": "하하, 전형적인 세라믹 커패시터 재교육 코스에 오신 걸 환영합니다! 말해봐요—실제 회로에서 그 커패시터에 걸리는 DC 전압이 몇 볼트고, 패키지 크기는 뭘 골랐나요?"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "It's a 16-volt rated cap in a tiny 0805 package, running on a 12-volt rail. Wait—I picked X7R specifically because it only drifts plus or minus 15 percent over temperature!",
+          "ko": "16V 내압에 자그마한 0805 패키지이고, 12V 레일에서 돌고 있어요. 잠깐만요—온도 변화에 ±15%밖에 안 변한다고 해서 일부러 X7R을 골랐는데요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Aha, there's your culprit! Your LCR meter tests near zero volts DC. Under a 12-volt DC bias, that exact 4.7-microfarad 0805 X7R drops all the way down to about 1.5 microfarads—you lost almost 70 percent of your effective capacitance!",
+          "ko": "아하, 바로 그게 범인이에요! LCR 미터는 거의 0V DC에서 측정하잖아요. 12V DC 바이어스가 걸리면 그 4.7µF 0805 X7R 부품은 1.5µF 수준까지 뚝 떨어져요—실효 정전용량의 거의 70%를 잃어버린 셈이죠!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Seventy percent?! Wait—why didn't the X7R rating protect me from that?",
+          "ko": "70%나요?! 잠깐, 왜 X7R 등급이 그걸 막아주지 못한 거죠?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Because X7R only specifies the temperature coefficient—there is literally zero voltage coefficient specification for X7R, X5R, or Y5V! Not all X7Rs are created equal.",
+          "ko": "X7R은 오직 온도 계수만 규정하기 때문이에요—X7R이나 X5R, Y5V에는 전압 계수 규격 자체가 아예 없거든요! 같은 X7R이라고 다 똑같은 게 아닙니다."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Whoa, what's actually happening inside the ceramic when DC voltage hits it?",
+          "ko": "우와, DC 전압이 걸리면 세라믹 내부에서 실제로 무슨 일이 벌어지는 건가요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Class 2 MLCCs use barium titanate, a ferroelectric material. A strong DC electric field aligns and locks its internal polarization domains into saturation—so the dielectric constant plunges. On a cheap 0603 Y5V cap rated at 6.3 volts, biasing it at 5 volts drops 4.7 microfarads by 92.9 percent—down to just 0.33 microfarads!",
+          "ko": "Class 2 MLCC는 강유전체인 티탄산바륨을 씁니다. 강한 직류 전기장이 걸리면 내부 분극 도메인들이 한 방향으로 정렬돼 포화되면서 유전율이 급락해요. 저렴한 6.3V 0603 Y5V 부품에 5V를 걸면 4.7µF가 무려 92.9%나 줄어 고작 0.33µF가 됩니다!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Fourteen times smaller than what's printed on the reel! Okay, so should I just bump the voltage rating from 16 volts to 25 volts in the same 0805 package?",
+          "ko": "릴에 적힌 값보다 14배나 작아진다고요! 알겠어요, 그럼 같은 0805 패키지에서 내압만 16V에서 25V로 올리면 해결될까요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Surprisingly, within the same package size, a higher voltage rating often barely helps! What really matters is physical dielectric volume. In EDN's test, stepping that same 4.7-microfarad 16-volt X7R up from an 0805 to a 1206 package more than doubled the biased capacitance—from 1.5 up to 3.4 microfarads!",
+          "ko": "놀랍게도 같은 패키지 크기에서는 내압만 올려도 거의 도움이 안 되는 경우가 많아요! 진짜 중요한 건 물리적인 유전체 부피입니다. EDN 테스트에서 똑같은 4.7µF 16V X7R을 0805에서 1206 패키지로 키우기만 했는데, 바이어스 실효 용량이 1.5µF에서 3.4µF로 두 배 넘게 뛰었거든요!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Because packing huge capacitance into a tiny package forces razor-thin ceramic layers—so the electric field per micron skyrockets! What if I don't have board space for a 1206?",
+          "ko": "작은 패키지에 큰 용량을 우겨넣으려면 세라믹 층을 면도날처럼 얇게 만들어야 해서, 단위 두께당 전기장이 치솟기 때문이네요! 만약 보드에 1206을 넣을 공간이 없다면요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Scale up your RC resistors by five times and drop to a 1-microfarad 0805 X7R—it keeps around 85 percent of nominal at 12 volts instead of crashing to 30 percent! And for precision filters or timing without piezoelectric buzzing, always use Class 1 C0G capacitors.",
+          "ko": "RC 저항을 5배 키우고 1.0µF 0805 X7R로 낮춰보세요—12V에서도 30%로 폭락하는 대신 공칭의 약 85%를 지켜줍니다! 그리고 압전 울음소리 없이 정밀한 필터나 타이밍이 필요할 땐 무조건 Class 1 C0G 커패시터를 쓰세요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Lesson learned! I'm never calling out a generic 'X7R' on a BOM again—I'll check the manufacturer's DC bias curve first and lock down the exact part number!",
+          "ko": "제대로 배웠네요! 이제 BOM에 두루뭉술하게 'X7R'이라고만 적지 않고, 제조사의 DC 바이어스 곡선을 먼저 확인한 뒤 정확한 파트넘버로 못 박아 두겠습니다!"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "1. X7R 등급 MLCC에 높은 DC 바이어스 전압을 인가했을 때 정전용량이 크게 줄어들어도 데이터시트 등급 위반이 아닌 이유는?",
+          "options": [
+            "X7R 표기는 오직 온도 특성(-55~+125 °C에서 ±15%)만 규정하며, 전압 계수(DC bias) 규격은 포함하지 않기 때문에",
+            "LCR 미터가 항상 실제 용량보다 3배 크게 측정되는 오차를 갖고 있기 때문에",
+            "X7R은 Class 1 상유전체(paraelectric)라서 전압이 높을수록 용량이 증가해야 하기 때문에"
+          ],
+          "answer": 0,
+          "explain": "X7R/X5R/Y5V 코드는 온도 범위와 온도 변화율만 정의할 뿐 전압 계수(voltage coefficient) 규격이 전혀 없습니다. 따라서 같은 X7R이라도 제조사·유전체 배합·패키지 크기에 따라 DC 바이어스 용량 감소 폭이 크게 다릅니다."
+        },
+        {
+          "q": "2. EDN 실측 사례에서 4.7 µF / 16 V X7R 커패시터에 12 V DC 바이어스를 인가했을 때, 패키지 크기를 0805에서 1206으로 키웠을 때의 변화로 올바른 것은?",
+          "options": [
+            "패키지 크기와 무관하게 두 부품 모두 4.7 µF를 그대로 유지했다.",
+            "실효 정전용량이 약 1.5 µF에서 3.4 µF로 두 배 이상 크게 회복되었다.",
+            "1206 패키지가 유전체 두께가 더 얇아서 오히려 0.33 µF로 줄어들었다."
+          ],
+          "answer": 1,
+          "explain": "동일 용량을 작은 패키지(0805)에 넣으려면 유전체 층이 얇아져 같은 전압에서도 전계 강도가 훨씬 세집니다. 1206으로 물리적 부피를 키우면 12 V 바이어스 시 실효 용량이 1.5 µF에서 3.4 µF로 크게 개선됩니다."
+        },
+        {
+          "q": "3. DC 바이어스 용량 감소나 압전 효과(piezoelectric buzzing/microphonics)가 전혀 발생하지 않아 정밀 RC 타이밍·필터 회로에 가장 적합한 세라믹 커패시터 등급은?",
+          "options": [
+            "Y5V (Class 3)",
+            "X5R (Class 2)",
+            "C0G / NP0 (Class 1)"
+          ],
+          "answer": 2,
+          "explain": "C0G(NP0)는 티탄산바륨 강유전체 대신 상유전체(paraelectric)를 사용하는 Class 1 세라믹으로, 온도 드리프트(±30 ppm/°C)가 극히 작고 DC 바이어스 용량 저하와 압전 효과가 없습니다."
+        }
+      ],
+      "writingDrill": {
+        "promptKo": "같은 X7R 커패시터라도 성능이 다 같지 않으므로, BOM을 확정하기 전에 반드시 DC 바이어스 조건에서의 실효 정전용량을 확인해야 한다.",
+        "hints": [
+          "Not all X7R capacitors are created equal",
+          "effective capacitance",
+          "under DC bias"
+        ],
+        "sampleAnswer": "Not all X7R capacitors are created equal, so you should always verify the effective capacitance under DC bias before finalizing the BOM."
+      }
     }
   ]
 }
