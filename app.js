@@ -7,7 +7,7 @@
   const isDesktopChrome = /Chrome/.test(navigator.userAgent) && !/Mobile|Android/.test(navigator.userAgent);
 
   const SPEEDS = [0.8, 0.9, 1.0, 1.15];
-  const REPEAT_MODES = ["off", "all", "one"];
+  const REPEAT_MODES = ["all", "continuous", "one", "off"];
 
   // Reusable HTML5 Audio elements (required so Android/iOS autoplay next turn seamlessly!)
   const playerAudio = new Audio();
@@ -25,12 +25,15 @@
   let blindMode = false;
   let showKorean = true;
   let speedIdx = 2; // 1.0x
-  let repeatMode = "all"; // "off" | "all" | "one"
+  let repeatMode = "all"; // "all" | "continuous" | "one" | "off"
   let loopCount = 0;
   let playToken = 0;
+  let renderToken = 0;
   let pauseTimer = null;
   let keepAliveTimer = null;
   let voices = [];
+  let activeDrawerFilter = "all";
+  let drawerSearchQuery = "";
   let savedState = loadSavedState();
 
   const $ = (id) => document.getElementById(id);
@@ -39,7 +42,21 @@
     siteSubtitle: $("site-subtitle"),
     archiveLink: $("archive-link"),
     btnTheme: $("btn-theme"),
-    episodeStrip: $("episode-strip"),
+    btnEpPrev: $("btn-ep-prev"),
+    btnEpPicker: $("btn-ep-picker"),
+    epPickerBadge: $("ep-picker-badge"),
+    epPickerTitle: $("ep-picker-title"),
+    epPickerNew: $("ep-picker-new"),
+    btnEpNext: $("btn-ep-next"),
+    drawerBackdrop: $("episode-drawer-backdrop"),
+    episodeDrawer: $("episode-drawer"),
+    drawerCount: $("drawer-count"),
+    btnCloseDrawer: $("btn-close-drawer"),
+    epSearch: $("ep-search"),
+    btnClearSearch: $("btn-clear-search"),
+    drawerFilters: $("drawer-filters"),
+    drawerList: $("drawer-list"),
+    drawerEmpty: $("drawer-empty"),
     epBadge: $("ep-badge"),
     epCategory: $("ep-category"),
     epDuration: $("ep-duration"),
@@ -107,10 +124,11 @@
         notes: parsed.notes || {},
         drills: parsed.drills || {},
         quiz: parsed.quiz || {},
+        progress: parsed.progress || {},
         prefs: parsed.prefs || {}
       };
     } catch {
-      return { completed: {}, notes: {}, drills: {}, quiz: {}, prefs: {} };
+      return { completed: {}, notes: {}, drills: {}, quiz: {}, progress: {}, prefs: {} };
     }
   }
 
@@ -261,31 +279,37 @@
     els.ttsNotice.classList.add("hidden");
   }
 
-  // --- Repeat Mode UI ---
+  // --- Repeat & Continuous Playback Mode UI ---
   function updateRepeatUI() {
+    els.btnRepeat.classList.remove("active", "continuous");
     if (repeatMode === "all") {
-      els.btnRepeat.textContent = "🔁 전체";
+      els.btnRepeat.textContent = "🔁 1화 반복";
       els.btnRepeat.classList.add("active");
-      els.btnRepeat.title = "에피소드 전체 무한 반복 중 (클릭: 한 문장 반복)";
+      els.btnRepeat.title = "현재 화 무한 반복 중 (클릭: 연속 재생)";
+    } else if (repeatMode === "continuous") {
+      els.btnRepeat.textContent = "⏭ 연속 재생";
+      els.btnRepeat.classList.add("active", "continuous");
+      els.btnRepeat.title = "최신→과거순 자동 연속 재생 중 (클릭: 1문장 반복)";
     } else if (repeatMode === "one") {
       els.btnRepeat.textContent = "🔂 1문장";
       els.btnRepeat.classList.add("active");
-      els.btnRepeat.title = "현재 문장 무한 반복 중 (클릭: 반복 끄기)";
+      els.btnRepeat.title = "현재 문장 무한 반복 중 (클릭: 반복 끔)";
     } else {
-      els.btnRepeat.textContent = "🔁 반복";
-      els.btnRepeat.classList.remove("active");
-      els.btnRepeat.title = "반복 꺼짐 (클릭: 전체 반복)";
+      els.btnRepeat.textContent = "🔁 반복 끔";
+      els.btnRepeat.title = "반복 꺼짐 (클릭: 1화 반복)";
     }
   }
 
   function setRepeatMode(mode, notify = false) {
-    repeatMode = REPEAT_MODES.includes(mode) ? mode : "off";
+    repeatMode = REPEAT_MODES.includes(mode) ? mode : "all";
     savedState.prefs.repeatMode = repeatMode;
     persistState();
     updateRepeatUI();
     if (notify) {
       const label = repeatMode === "all"
-        ? "🔁 에피소드 전체 반복 켜짐"
+        ? "🔁 현재 에피소드 반복 켜짐"
+        : repeatMode === "continuous"
+        ? "⏭ 연속 재생 켜짐 (최신 → 과거순 자동 이동)"
         : repeatMode === "one"
         ? "🔂 현재 문장 무한 반복 켜짐"
         : "반복 재생 꺼짐";
@@ -371,8 +395,23 @@
       pauseTimer = setTimeout(() => {
         if (myToken === playToken && isPlaying) speakLine(0, false);
       }, 1300);
+    } else if (repeatMode === "continuous") {
+      const desc = getSortedDesc();
+      const descIdx = desc.findIndex((e) => e.id === currentEp.id);
+      if (descIdx >= 0 && descIdx + 1 < desc.length) {
+        const nextEp = desc[descIdx + 1];
+        const nextLabel = `EP.${String(nextEp.number).padStart(2, "0")}`;
+        updatePlayerUI(idx, true, `⏭ 다음 화로 이어집니다... (${nextLabel})`);
+        pauseTimer = setTimeout(() => {
+          if (myToken === playToken && isPlaying) {
+            selectEpisode(nextEp.id, { autoPlay: true, startFromZero: true, pushHistory: false, scrollTop: false });
+          }
+        }, 1300);
+      } else {
+        stopAll("✓ 모든 에피소드 연속 재생 완료! (EP.01까지 모두 들었어요)");
+      }
     } else {
-      stopAll("✓ 전체 청취 완료! 하단 '🔁 반복'으로 무한 청취하거나 퀴즈를 풀어보세요.");
+      stopAll("✓ 전체 청취 완료! 하단 '🔁 반복'으로 무한 청취·연속 재생하거나 퀴즈를 풀어보세요.");
     }
   }
 
@@ -445,6 +484,8 @@
     const myToken = playToken;
     currentIdx = idx;
     isPlaying = true;
+    savedState.progress[currentEp.id] = idx;
+    persistState();
 
     const item = lines[idx];
     const card = document.getElementById(`line-${idx}`);
@@ -453,6 +494,8 @@
     const roleTag = item.speaker === "Alex" ? "Alex (남)" : "Jamie (여)";
     const loopBadge = repeatMode === "all" && loopCount > 0
       ? ` · 🔁 ${loopCount + 1}회차`
+      : repeatMode === "continuous"
+      ? " · ⏭ 연속"
       : (repeatMode === "one" ? " · 🔂 반복" : "");
 
     updateMediaSession(currentEp, idx);
@@ -566,19 +609,22 @@
   }
 
   // --- Load Real MP3 Manifest for Episode ---
-  async function loadAudioManifest(epId) {
-    currentAudioManifest = null;
+  async function loadAudioManifest(epId, myRenderToken) {
+    let loaded = null;
     try {
       const res = await fetch(`audio/${epId}/manifest.json`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         if (data && Array.isArray(data.lines) && data.lines.length > 0) {
-          currentAudioManifest = data;
+          loaded = data;
         }
       }
     } catch (_) {
-      currentAudioManifest = null;
+      loaded = null;
     }
+
+    if (myRenderToken !== undefined && myRenderToken !== renderToken) return null;
+    currentAudioManifest = loaded;
 
     if (els.voiceHint) {
       if (currentAudioManifest) {
@@ -589,6 +635,227 @@
           "✨ 오디오 파일이 생성 중인 회차는 브라우저 기본 음성으로 재생됩니다. 잠시 후 새로고침하시면 20대 남녀 스튜디오 MP3로 자동 전환됩니다.";
       }
     }
+    return currentAudioManifest;
+  }
+
+  // --- Episode Ordering, Filtering, Switcher & Drawer ---
+  function getSortedAsc() {
+    if (!catalog || !Array.isArray(catalog.episodes)) return [];
+    return [...catalog.episodes].sort((a, b) => a.number - b.number);
+  }
+
+  function getSortedDesc() {
+    if (!catalog || !Array.isArray(catalog.episodes)) return [];
+    return [...catalog.episodes].sort((a, b) => b.number - a.number);
+  }
+
+  function normalizeCategory(cat) {
+    return String(cat || "기타").replace(/\s*\/\s*/g, "·").trim();
+  }
+
+  function getMaxSeenNumber() {
+    return Number.isFinite(savedState.prefs.maxSeenNumber) ? savedState.prefs.maxSeenNumber : 0;
+  }
+
+  function hasUnseenNewEpisode() {
+    const maxSeen = getMaxSeenNumber();
+    return getSortedDesc().some((ep) => ep.number > maxSeen);
+  }
+
+  function markEpisodeSeen(ep) {
+    if (!ep) return;
+    const prev = getMaxSeenNumber();
+    if (ep.number > prev) {
+      savedState.prefs.maxSeenNumber = ep.number;
+      persistState();
+    }
+  }
+
+  function getRestoredLineIdx(ep) {
+    const saved = savedState.progress[ep.id];
+    if (Number.isInteger(saved) && saved >= 0 && saved < ep.script.length - 1) {
+      return saved;
+    }
+    return -1;
+  }
+
+  function isDrawerOpen() {
+    return !els.drawerBackdrop.classList.contains("hidden");
+  }
+
+  function renderEpisodeSwitcher() {
+    if (!currentEp || !catalog) return;
+    const asc = getSortedAsc();
+    const pos = asc.findIndex((e) => e.id === currentEp.id);
+    const prevEp = pos > 0 ? asc[pos - 1] : null;
+    const nextEp = pos >= 0 && pos < asc.length - 1 ? asc[pos + 1] : null;
+
+    els.epPickerBadge.textContent = `EP.${String(currentEp.number).padStart(2, "0")}`;
+    els.epPickerTitle.textContent = currentEp.titleKo;
+    els.epPickerNew.classList.toggle("hidden", !hasUnseenNewEpisode());
+
+    els.btnEpPrev.disabled = !prevEp;
+    els.btnEpPrev.title = prevEp ? `이전 화: EP.${String(prevEp.number).padStart(2, "0")}` : "첫 에피소드입니다";
+    els.btnEpPrev.setAttribute("aria-label", els.btnEpPrev.title);
+
+    els.btnEpNext.disabled = !nextEp;
+    els.btnEpNext.title = nextEp ? `다음 화: EP.${String(nextEp.number).padStart(2, "0")}` : "최신 에피소드입니다";
+    els.btnEpNext.setAttribute("aria-label", els.btnEpNext.title);
+  }
+
+  function matchesSearchQuery(ep, q) {
+    if (!q) return true;
+    const normQ = q.trim().toLowerCase();
+    if (!normQ) return true;
+    const numPad = String(ep.number).padStart(2, "0");
+    const compactQ = normQ.replace(/[.\s_-]+/g, "");
+    const epTag = `ep${numPad}`;
+    const epShort = `ep${ep.number}`;
+    if (epTag.includes(compactQ) || epShort === compactQ || String(ep.number) === compactQ) return true;
+
+    const haystack = [
+      ep.titleKo,
+      ep.titleEn,
+      ep.category,
+      normalizeCategory(ep.category),
+      ep.sourceName,
+      ep.date,
+      ...(Array.isArray(ep.vocab) ? ep.vocab.flatMap((v) => [v.term, v.meaning]) : [])
+    ].join(" ").toLowerCase();
+    return haystack.includes(normQ);
+  }
+
+  function renderEpisodeDrawer() {
+    if (!catalog) return;
+    const desc = getSortedDesc();
+    const maxSeen = getMaxSeenNumber();
+
+    // Build filter chips dynamically
+    const categories = [];
+    desc.forEach((ep) => {
+      const c = normalizeCategory(ep.category);
+      if (!categories.includes(c)) categories.push(c);
+    });
+
+    const filterDefs = [
+      { id: "all", label: "전체", count: desc.length },
+      { id: "incomplete", label: "미완료", count: desc.filter((ep) => !savedState.completed[ep.id]).length },
+      ...categories.map((cat) => ({
+        id: `cat:${cat}`,
+        label: cat,
+        count: desc.filter((ep) => normalizeCategory(ep.category) === cat).length
+      }))
+    ];
+
+    if (!filterDefs.some((f) => f.id === activeDrawerFilter)) {
+      activeDrawerFilter = "all";
+    }
+
+    els.drawerFilters.innerHTML = "";
+    filterDefs.forEach((f) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = `filter-chip ${activeDrawerFilter === f.id ? "active" : ""}`;
+      chip.setAttribute("aria-pressed", String(activeDrawerFilter === f.id));
+      chip.innerHTML = `<span>${escapeHtml(f.label)}</span><span class="filter-chip-count mono">${f.count}</span>`;
+      chip.addEventListener("click", () => {
+        activeDrawerFilter = f.id;
+        renderEpisodeDrawer();
+      });
+      els.drawerFilters.appendChild(chip);
+    });
+
+    // Apply filter + search
+    const filtered = desc.filter((ep) => {
+      if (activeDrawerFilter === "incomplete" && savedState.completed[ep.id]) return false;
+      if (activeDrawerFilter.startsWith("cat:")) {
+        if (normalizeCategory(ep.category) !== activeDrawerFilter.slice(4)) return false;
+      }
+      return matchesSearchQuery(ep, drawerSearchQuery);
+    });
+
+    els.drawerCount.textContent = filtered.length === desc.length
+      ? `${desc.length}개`
+      : `${filtered.length} / ${desc.length}개`;
+    els.btnClearSearch.classList.toggle("hidden", !drawerSearchQuery.trim());
+
+    els.drawerList.innerHTML = "";
+    els.drawerEmpty.classList.toggle("hidden", filtered.length > 0);
+
+    filtered.forEach((ep) => {
+      const isCurrent = Boolean(currentEp && currentEp.id === ep.id);
+      const isDone = Boolean(savedState.completed[ep.id]);
+      const isNew = ep.number > maxSeen;
+      const savedIdx = getRestoredLineIdx(ep);
+      const totalLines = ep.script ? ep.script.length : 0;
+
+      let statusClass = "unread";
+      let statusLabel = `${totalLines}문장`;
+      if (isDone) {
+        statusClass = "done";
+        statusLabel = "✅ 완료";
+      } else if (savedIdx >= 0) {
+        statusClass = "progress";
+        statusLabel = `▶ ${savedIdx + 1}/${totalLines}`;
+      }
+
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = `ep-item ${isCurrent ? "active" : ""}`;
+      item.setAttribute("role", "listitem");
+      item.setAttribute("aria-current", isCurrent ? "true" : "false");
+      item.innerHTML = `
+        <div class="ep-item-top">
+          <div class="ep-item-left">
+            <span class="ep-item-badge mono">EP.${String(ep.number).padStart(2, "0")}</span>
+            ${isNew ? `<span class="new-badge">NEW</span>` : ""}
+            ${isCurrent ? `<span class="ep-item-current">${isPlaying ? "🔊 재생 중" : "● 현재 화"}</span>` : ""}
+          </div>
+          <span class="ep-item-status ${statusClass} mono">${escapeHtml(statusLabel)}</span>
+        </div>
+        <p class="ep-item-title">${escapeHtml(ep.titleKo)}</p>
+        <p class="ep-item-sub">${escapeHtml(ep.titleEn)}</p>
+        <div class="ep-item-meta">
+          <span>${escapeHtml(normalizeCategory(ep.category))}</span>
+          <span>·</span>
+          <span class="mono">${escapeHtml(ep.date)}</span>
+        </div>
+      `;
+      item.addEventListener("click", () => {
+        closeEpisodeDrawer(false);
+        if (!currentEp || ep.id !== currentEp.id) {
+          selectEpisode(ep.id, { autoPlay: isPlaying, fromUserGesture: true, pushHistory: true, scrollTop: true });
+        }
+      });
+      els.drawerList.appendChild(item);
+    });
+  }
+
+  function openEpisodeDrawer() {
+    if (!catalog) return;
+    renderEpisodeDrawer();
+    els.drawerBackdrop.classList.remove("hidden");
+    els.drawerBackdrop.setAttribute("aria-hidden", "false");
+    els.btnEpPicker.setAttribute("aria-expanded", "true");
+    document.body.classList.add("drawer-open");
+
+    const activeCard = els.drawerList.querySelector(".ep-item.active");
+    if (activeCard) activeCard.scrollIntoView({ block: "nearest" });
+
+    if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) {
+      setTimeout(() => els.epSearch.focus(), 40);
+    } else {
+      setTimeout(() => els.btnCloseDrawer.focus(), 40);
+    }
+  }
+
+  function closeEpisodeDrawer(restoreFocus = true) {
+    if (!isDrawerOpen()) return;
+    els.drawerBackdrop.classList.add("hidden");
+    els.drawerBackdrop.setAttribute("aria-hidden", "true");
+    els.btnEpPicker.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("drawer-open");
+    if (restoreFocus) els.btnEpPicker.focus();
   }
 
   // --- Rendering ---
@@ -601,19 +868,6 @@
       html = html.replace(re, `<span class="vocab-term" data-term="${escapeHtml(v.term)}">$1</span>`);
     });
     return html;
-  }
-
-  function renderEpisodeStrip() {
-    els.episodeStrip.innerHTML = "";
-    catalog.episodes.forEach((ep) => {
-      const done = Boolean(savedState.completed[ep.id]);
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `ep-pill ${currentEp && currentEp.id === ep.id ? "active" : ""}`;
-      btn.textContent = `${done ? "✅ " : ""}EP.${String(ep.number).padStart(2, "0")} ${ep.titleEn}`;
-      btn.addEventListener("click", () => selectEpisode(ep.id));
-      els.episodeStrip.appendChild(btn);
-    });
   }
 
   function syncTranscriptModes() {
@@ -645,11 +899,23 @@
     els.vocabDrawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  async function renderEpisode(ep) {
+  async function renderEpisode(ep, opts = {}) {
+    if (!ep) return;
+    const myRenderToken = ++renderToken;
+    const shouldAutoPlay = Boolean(opts.autoPlay);
+    const startFromZero = Boolean(opts.startFromZero);
+
     currentEp = ep;
-    currentIdx = -1;
     loopCount = 0;
-    stopAll("오디오 준비 중...");
+    const restoredIdx = startFromZero ? -1 : getRestoredLineIdx(ep);
+    currentIdx = restoredIdx;
+
+    stopAll(shouldAutoPlay ? "다음 화 오디오 준비 중..." : "오디오 준비 중...");
+    els.vocabDrawer.classList.add("hidden");
+
+    savedState.prefs.lastEpisodeId = ep.id;
+    markEpisodeSeen(ep);
+    persistState();
 
     els.epBadge.textContent = `EP.${String(ep.number).padStart(2, "0")}`;
     els.epCategory.textContent = ep.category;
@@ -764,7 +1030,9 @@
         savedState.completed[ep.id] = true;
         persistState();
         els.epDonePill.classList.remove("hidden");
-        renderEpisodeStrip();
+        els.btnMarkDone.textContent = "✅ 학습 완료됨 (해제)";
+        renderEpisodeSwitcher();
+        if (isDrawerOpen()) renderEpisodeDrawer();
       }
     };
 
@@ -812,23 +1080,49 @@
     els.personalNote.value = savedState.notes[ep.id] || "";
     els.btnMarkDone.textContent = savedState.completed[ep.id] ? "✅ 학습 완료됨 (해제)" : "✅ 학습 완료 체크";
 
-    renderEpisodeStrip();
-    await loadAudioManifest(ep.id);
+    renderEpisodeSwitcher();
+    if (isDrawerOpen()) renderEpisodeDrawer();
     updatePlayerUI(
-      -1,
+      restoredIdx,
       false,
-      currentAudioManifest
-        ? "🎙 AI 성우 준비 완료 (Alex 남 · Jamie 여) — 재생 버튼을 눌러보세요"
-        : "재생 버튼을 눌러 바로 들어보세요"
+      restoredIdx >= 0
+        ? `이어 듣기 준비 중... (${restoredIdx + 1}/${ep.script.length} 문장)`
+        : "오디오 준비 중..."
     );
+
+    if (!shouldAutoPlay && opts.scrollTop) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    await loadAudioManifest(ep.id, myRenderToken);
+    if (myRenderToken !== renderToken) return;
+
+    if (shouldAutoPlay) {
+      const startIdx = startFromZero ? 0 : (restoredIdx >= 0 ? restoredIdx : 0);
+      speakLine(startIdx, Boolean(opts.fromUserGesture));
+      return;
+    }
+
+    const readyMsg = restoredIdx >= 0
+      ? `이어 듣기 준비됨 (${restoredIdx + 1}/${ep.script.length} 문장부터)`
+      : currentAudioManifest
+      ? "🎙 AI 성우 준비 완료 (Alex 남 · Jamie 여) — 재생 버튼을 눌러보세요"
+      : "재생 버튼을 눌러 바로 들어보세요";
+    updatePlayerUI(restoredIdx, false, readyMsg);
   }
 
-  function selectEpisode(epId) {
-    const ep = catalog.episodes.find((e) => e.id === epId) || catalog.episodes[0];
-    if (ep) {
-      history.replaceState(null, "", `#${ep.id}`);
-      renderEpisode(ep);
+  function selectEpisode(epId, opts = {}) {
+    const ep = catalog.episodes.find((e) => e.id === epId) || getSortedDesc()[0];
+    if (!ep) return;
+    const targetHash = `#${ep.id}`;
+    if (location.hash !== targetHash) {
+      if (opts.pushHistory) {
+        history.pushState({ epId: ep.id }, "", targetHash);
+      } else {
+        history.replaceState({ epId: ep.id }, "", targetHash);
+      }
     }
+    renderEpisode(ep, opts);
   }
 
   function showToast(msg) {
@@ -865,7 +1159,12 @@
   els.btnStop.addEventListener("click", () => {
     currentIdx = -1;
     loopCount = 0;
+    if (currentEp) {
+      delete savedState.progress[currentEp.id];
+      persistState();
+    }
     stopAll(currentAudioManifest ? "🎙 AI 성우 준비 완료 — 재생 버튼을 눌러보세요" : "재생 버튼을 눌러 바로 들어보세요");
+    if (isDrawerOpen()) renderEpisodeDrawer();
   });
 
   els.btnPrev.addEventListener("click", () => {
@@ -1008,9 +1307,72 @@
     persistState();
     els.epDonePill.classList.toggle("hidden", !next);
     els.btnMarkDone.textContent = next ? "✅ 학습 완료됨 (해제)" : "✅ 학습 완료 체크";
-    renderEpisodeStrip();
+    renderEpisodeSwitcher();
+    if (isDrawerOpen()) renderEpisodeDrawer();
     showToast(next ? "🎉 학습 완료로 체크했습니다!" : "학습 완료 체크를 해제했습니다.");
   });
+
+  // Compact Episode Switcher & Drawer Listeners
+  els.btnEpPrev.addEventListener("click", () => {
+    if (!currentEp || !catalog) return;
+    const asc = getSortedAsc();
+    const pos = asc.findIndex((e) => e.id === currentEp.id);
+    if (pos > 0) {
+      selectEpisode(asc[pos - 1].id, { autoPlay: isPlaying, fromUserGesture: true, pushHistory: true, scrollTop: true });
+    }
+  });
+
+  els.btnEpNext.addEventListener("click", () => {
+    if (!currentEp || !catalog) return;
+    const asc = getSortedAsc();
+    const pos = asc.findIndex((e) => e.id === currentEp.id);
+    if (pos >= 0 && pos < asc.length - 1) {
+      selectEpisode(asc[pos + 1].id, { autoPlay: isPlaying, fromUserGesture: true, pushHistory: true, scrollTop: true });
+    }
+  });
+
+  els.btnEpPicker.addEventListener("click", () => {
+    if (isDrawerOpen()) closeEpisodeDrawer();
+    else openEpisodeDrawer();
+  });
+
+  els.btnCloseDrawer.addEventListener("click", () => closeEpisodeDrawer());
+
+  els.drawerBackdrop.addEventListener("click", (e) => {
+    if (e.target === els.drawerBackdrop) closeEpisodeDrawer();
+  });
+
+  els.epSearch.addEventListener("input", () => {
+    drawerSearchQuery = els.epSearch.value;
+    renderEpisodeDrawer();
+  });
+
+  els.btnClearSearch.addEventListener("click", () => {
+    drawerSearchQuery = "";
+    els.epSearch.value = "";
+    renderEpisodeDrawer();
+    els.epSearch.focus();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && isDrawerOpen()) {
+      e.preventDefault();
+      closeEpisodeDrawer();
+    }
+  });
+
+  function syncFromHash() {
+    if (!catalog) return;
+    const hashId = (location.hash || "").replace("#", "");
+    const target = catalog.episodes.find((e) => e.id === hashId);
+    if (target && (!currentEp || target.id !== currentEp.id)) {
+      closeEpisodeDrawer(false);
+      renderEpisode(target, { autoPlay: isPlaying, scrollTop: true });
+    }
+  }
+
+  window.addEventListener("popstate", syncFromHash);
+  window.addEventListener("hashchange", syncFromHash);
 
   // Boot
   async function boot() {
@@ -1034,7 +1396,14 @@
       if (catalog.archiveSheetUrl) els.archiveLink.href = catalog.archiveSheetUrl;
 
       const hashId = (location.hash || "").replace("#", "");
-      const initial = catalog.episodes.find((e) => e.id === hashId) || catalog.episodes[catalog.episodes.length - 1];
+      const lastId = savedState.prefs.lastEpisodeId;
+      const byHash = catalog.episodes.find((e) => e.id === hashId);
+      const byLast = !byHash && lastId ? catalog.episodes.find((e) => e.id === lastId) : null;
+      const initial = byHash || byLast || getSortedDesc()[0];
+
+      if (initial && !byHash && location.hash !== `#${initial.id}`) {
+        history.replaceState({ epId: initial.id }, "", `#${initial.id}`);
+      }
       await renderEpisode(initial);
     } catch (err) {
       showNotice(`에피소드 데이터를 불러오지 못했습니다: ${err.message}`);

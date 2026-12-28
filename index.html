@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Daily Circuit English — 하루 10분 전자공학 영어 팟캐스트</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d4ed8'/%3E%3Cpath d='M12 36h10l5-14 8 24 6-14h11' stroke='%23fff' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
   <div class="app-shell">
@@ -28,8 +28,17 @@
         </div>
       </div>
 
-      <!-- Episode Strip -->
-      <nav id="episode-strip" class="episode-strip" aria-label="에피소드 목록"></nav>
+      <!-- Compact Episode Switcher -->
+      <nav class="episode-switcher" aria-label="에피소드 전환">
+        <button id="btn-ep-prev" class="ep-nav-btn" type="button" title="이전 화" aria-label="이전 에피소드">◀</button>
+        <button id="btn-ep-picker" class="ep-picker-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="episode-drawer">
+          <span id="ep-picker-badge" class="ep-picker-badge mono">EP.--</span>
+          <span id="ep-picker-title" class="ep-picker-title">에피소드 불러오는 중...</span>
+          <span id="ep-picker-new" class="new-badge hidden">NEW</span>
+          <span class="ep-picker-caret" aria-hidden="true">▾</span>
+        </button>
+        <button id="btn-ep-next" class="ep-nav-btn" type="button" title="다음 화" aria-label="다음 에피소드">▶</button>
+      </nav>
     </header>
 
     <!-- Main Content -->
@@ -192,7 +201,7 @@
             <span></span><span></span><span></span>
           </div>
           <span id="status-text" class="status-text">재생 버튼을 눌러 바로 들어보세요</span>
-          <span id="line-counter" class="line-counter mono">0 / 14</span>
+          <span id="line-counter" class="line-counter mono">0 / 0</span>
         </div>
 
         <div class="player-controls">
@@ -207,7 +216,7 @@
           </div>
 
           <div class="mode-controls">
-            <button id="btn-repeat" class="pill-btn" type="button" title="반복 재생 (꺼짐 → 전체 반복 → 한 문장 반복)">🔁 반복</button>
+            <button id="btn-repeat" class="pill-btn active" type="button" title="반복 모드 (1화 반복 → 연속 재생 → 1문장 → 반복 끔)">🔁 1화 반복</button>
             <button id="btn-speed" class="pill-btn mono" type="button" title="재생 속도">1.0x</button>
             <button id="btn-blind" class="pill-btn" type="button" title="대본 숨기고 귀로만 듣기">👁 블라인드</button>
             <button id="btn-kr" class="pill-btn active" type="button" title="한글 해석 표시">한글</button>
@@ -216,8 +225,34 @@
         </div>
       </div>
     </footer>
+
+    <!-- Episode Drawer (Mobile Bottom Sheet / Desktop Modal) -->
+    <div id="episode-drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true">
+      <div id="episode-drawer" class="episode-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+        <div class="drawer-handle" aria-hidden="true"></div>
+        <div class="drawer-head">
+          <div class="drawer-title-group">
+            <h2 id="drawer-title">전체 에피소드</h2>
+            <span id="drawer-count" class="meta-text mono">0개</span>
+          </div>
+          <button id="btn-close-drawer" class="icon-close-btn" type="button" aria-label="에피소드 목록 닫기">✕</button>
+        </div>
+
+        <div class="drawer-controls">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input id="ep-search" type="search" placeholder="제목 · 카테고리 · 영어 표현 검색..." autocomplete="off" />
+            <button id="btn-clear-search" class="search-clear hidden" type="button" aria-label="검색어 지우기">✕</button>
+          </div>
+          <div id="drawer-filters" class="filter-chips" role="group" aria-label="에피소드 필터"></div>
+        </div>
+
+        <div id="drawer-list" class="drawer-list" role="list"></div>
+        <div id="drawer-empty" class="drawer-empty hidden">조건에 맞는 에피소드가 없습니다.</div>
+      </div>
+    </div>
   </div>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
