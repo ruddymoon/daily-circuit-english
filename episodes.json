@@ -1260,6 +1260,182 @@
         ],
         "sampleAnswer": "Not all X7R capacitors are created equal, so you should always verify the effective capacitance under DC bias before finalizing the BOM."
       }
+    },
+    {
+      "id": "ep08",
+      "number": 8,
+      "date": "2026-12-29",
+      "category": "기초원리·포럼Q&A",
+      "duration": "약 2분 40초 (10분 루틴)",
+      "titleEn": "I2C Pull-Up Resistor Sizing: Rise Time, Bus Capacitance & Parallel Traps",
+      "titleKo": "I2C 풀업 저항, 왜 4.7 kΩ이나 10 kΩ만 믿으면 통신이 깨질까? (상승 시간과 병렬 풀업의 함정)",
+      "sourceName": "EE StackExchange & Texas Instruments (SLVA689)",
+      "sourceUrl": "https://electronics.stackexchange.com/questions/716363/weird-i2c-problems",
+      "youtubeUrl": "https://www.youtube.com/watch?v=sGZe0aJsqBQ",
+      "docUrl": "",
+      "summary": [
+        "오픈 드레인(Open-Drain) 구조와 상승 시간 상한(Rp(max)): I2C 소자는 라인을 LOW로 끌어내릴(sink) 수만 있고 HIGH 복귀는 오직 풀업 저항이 버스 커패시턴스(Cb)를 충전하는 RC 곡선에 의존합니다. TI SLVA689 공식(Rp(max) = tr / (0.8473 × Cb)) 기준, 400 kHz Fast Mode(tr = 300 ns)에서 3.3 V · 200 pF라면 Rp(max) ≈ 1.77 kΩ이므로 흔히 쓰는 4.7 kΩ은 너무 느립니다. 심지어 최대 허용 용량 400 pF에서는 Rp(max) ≈ 885 Ω까지 떨어져 최소 저항(967 Ω)보다 작아지므로 수동 저항만으로는 규격 충족이 불가능합니다.",
+        "싱크 전류 한계(Rp(min))와 숨은 병렬 풀업의 함정: 최소 저항은 Rp(min) = (VCC - VOL(max)) / IOL(보통 0.4 V, 3 mA 기준)로 정해지며, 3.3 V에서는 약 967 Ω, 5 V에서는 약 1.53 kΩ 이상이어야 합니다. 원문 Q&A 사례에서는 각 PCF8575 모듈에 내장된 10 kΩ 풀업 저항이 병렬로 겹치면서 전체 저항이 급감해 출력이 LOW로 떨어지지 못하는 문제가 터졌고, 불필요한 보드 풀업 트레이스를 긁어내 해결했습니다.",
+        "실무 트러블슈팅 공식 (클럭 하향 · 단일 풀업 · 버스 분리): 보드 외부로 I2C를 길게 빼거나 슬레이브가 많다면 저항만 무작정 낮추지 말고 ① 클럭을 100 kHz Standard Mode(tr = 1000 ns → 200 pF에서 Rp(max) ≈ 5.9 kΩ)로 낮추거나, ② 버스당 풀업 저항을 한 쌍만 남기고, ③ 액티브 풀업(accelerator) 또는 버스 익스텐더(redriver)로 커패시턴스 도메인을 분리하세요."
+      ],
+      "vocab": [
+        {
+          "term": "open-drain",
+          "meaning": "오픈 드레인 (출력을 LOW로만 당기고 HIGH는 외부 풀업에 맡기는 출력 구조)",
+          "tip": "I2C나 SMBus처럼 여러 장치가 한 선을 공유(wired-AND)할 때 충돌 쇼트를 막는 핵심 원리입니다."
+        },
+        {
+          "term": "sink current",
+          "meaning": "싱크 전류 (칩 출력 핀이 외부에서 접지 쪽으로 끌어당겨 흡수하는 전류, IOL)",
+          "tip": "풀업 저항을 너무 작게 달면 싱크 전류가 3 mA 정격을 넘어 LOW 전압(VOL)이 떠버리는 원인을 짚을 때 필수입니다."
+        },
+        {
+          "term": "bus capacitance",
+          "meaning": "버스 커패시턴스 (PCB 배선, 케이블, 각 IC 핀 정전용량의 총합, Cb)",
+          "tip": "I2C 규격상 보통 400 pF가 상한이며, 장치를 많이 달수록 상승 시간(rise time)이 느려지는 직접 원인입니다."
+        },
+        {
+          "term": "rise time",
+          "meaning": "상승 시간 (신호가 LOW에서 HIGH 문턱값까지 올라가는 데 걸리는 시간, tr)",
+          "tip": "I2C는 0.3×VCC에서 0.7×VCC까지를 재며, 자연로그 ln(0.7/0.3) ≈ 0.8473 계수가 바로 여기서 나옵니다."
+        },
+        {
+          "term": "way too optimistic",
+          "meaning": "지나치게 낙관적인, 현실성이 많이 떨어지는",
+          "tip": "원문 답변('a way too optimistic expectation for it to work at all')처럼 무리한 설계 조건을 직설적이고 재치 있게 지적할 때 유용합니다."
+        },
+        {
+          "term": "segment the bus",
+          "meaning": "버스를 여러 구간(도메인)으로 분할하다",
+          "tip": "I2C 익스텐더나 멀티플렉서로 총 커패시턴스를 쪼개어 관리 가능한 수준으로 줄일 때 쓰는 실무 동사입니다."
+        },
+        {
+          "term": "rule of thumb",
+          "meaning": "경험 법칙, 실무상 어림짐작 기준",
+          "tip": "'4.7 kΩ이나 10 kΩ이면 다 된다' 같은 관습적 기준이 언제 깨지는지 설명할 때 아주 자연스러운 표현입니다."
+        }
+      ],
+      "script": [
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Alex, I found a wild troubleshooting thread on Electrical Engineering Stack Exchange today! Someone hooked up dozens of I2C I/O expander boards on a cabinet bus at 400 kilohertz—and their relays turned on, then refused to turn off!",
+          "ko": "Alex, 오늘 EE 스택익스체인지에서 엄청 흥미로운 디버깅 글을 봤어요! 어떤 분이 캐비닛 I2C 버스에 수십 개의 I/O 익스팬더 보드를 400kHz로 물렸는데, 릴레이가 켜지기는 하는데 꺼지지를 않았대요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Ooh, let me guess—they slapped a 4.7k or 10k pull-up resistor on the line because that's the classic rule of thumb, and hoped for the best?",
+          "ko": "오, 맞춰볼까요—그냥 관습적인 경험 법칙대로 4.7kΩ이나 10kΩ 풀업 저항을 달아두고 잘 되길 바랐죠?"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Yep! They tried swapping between 4.7k and 10k, and nothing worked. One commenter literally called it a way too optimistic expectation!",
+          "ko": "맞아요! 4.7kΩ과 10kΩ을 바꿔 끼워봤는데 아무것도 안 먹혔대요. 한 답변자가 말 그대로 '지나치게 낙관적인 기대'라고 꼬집더라고요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "That's the beauty of really understanding I2C basics. Remember, I2C pins are open-drain—they can only pull the line low. The pull-up resistor is the only thing charging the bus capacitance back up to high.",
+          "ko": "바로 그게 I2C 기초를 제대로 알아야 하는 이유예요. 기억하세요, I2C 핀은 오픈 드레인이라 라인을 LOW로만 당길 수 있어요. 버스 커패시턴스를 다시 HIGH로 충전해 주는 건 오직 풀업 저항뿐이죠."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "So it forms a pure RC circuit! A bigger resistor means a slower rise time—and in Fast Mode at 400 kilohertz, the spec only allows 300 nanoseconds!",
+          "ko": "결국 순수한 RC 회로가 되는 거네요! 저항이 클수록 상승 시간이 느려지는데, 400kHz 패스트 모드 규격은 고작 300나노초만 허용하잖아요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Exactly! Texas Instruments' app note SLVA689 nails the math: maximum resistance equals rise time divided by 0.8473 times bus capacitance. On a 3.3-volt Fast Mode bus with 200 picofarads, Rp max is only 1.77 kilohms—so 4.7k is way too slow!",
+          "ko": "정확해요! TI 앱노트 SLVA689 공식이 딱 정리해 줍니다: 최대 저항은 상승 시간을 0.8473 × 버스 커패시턴스로 나눈 값이에요. 3.3V 패스트 모드에서 200pF만 되어도 Rp(max)가 고작 1.77kΩ뿐이라 4.7kΩ은 한참 느리죠!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Wait—if smaller resistors give faster edges, why can't we just throw a 200-ohm resistor on every I2C line and call it a day?",
+          "ko": "잠깐—저항이 작을수록 엣지가 빨라진다면, 그냥 모든 I2C 라인에 200옴 저항을 달고 끝내면 안 되나요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Because every chip on the bus has a sink current limit—usually just 3 milliamps while keeping the low voltage below 0.4 volts! At 3.3 volts, that sets your minimum resistance around 967 ohms. And at 400 picofarads in Fast Mode, Rp max drops to 885 ohms—smaller than Rp min!",
+          "ko": "버스에 달린 모든 칩에 싱크 전류 한계가 있기 때문이에요—보통 0.4V 이하의 LOW를 유지하려면 최대 3mA뿐이죠! 3.3V에선 최소 저항이 약 967Ω이 됩니다. 그런데 패스트 모드에서 400pF가 되면 Rp(max)가 885Ω까지 떨어져서 최소 저항보다 작아져 버려요!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Whoa, so passive pull-ups literally can't solve 400 kilohertz at 400 picofarads! And wait—you won't believe the plot twist at the end of that Stack Exchange post!",
+          "ko": "우와, 그럼 400kHz에 400pF 조건은 수동 풀업 저항만으로는 물리적으로 불가능한 거네요! 잠깐—그 스택익스체인지 글 마지막 반전을 들으면 깜짝 놀라실 거예요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Let me guess—every single breakout board already had its own 10k pull-up resistor soldered on?",
+          "ko": "맞춰볼까요—각 모듈 보드마다 이미 자체 10kΩ 풀업 저항이 납땜되어 있었죠?"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Yes!! Putting dozens of onboard 10k pull-ups in parallel crashed the effective resistance way below Rp min, so the chips couldn't sink the line cleanly. The author literally had to scratch out traces on the boards to remove the extra resistors!",
+          "ko": "맞아요!! 수십 개 보드의 10kΩ 풀업이 병렬로 겹치면서 실효 저항이 최소치 아래로 폭락해 칩들이 라인을 제대로 LOW로 끌어내리지 못한 거예요. 질문자가 직접 보드 패턴을 긁어내서 남는 저항들을 끊어냈대요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Classic parallel pull-up trap! So remember the golden checklist: keep just one pair of pull-ups per bus, calculate both Rp min and Rp max, and slow down to 100 kilohertz if capacitance creeps up—that bumps rise time to 1 microsecond and Rp max to nearly 5.9k at 200 picofarads!",
+          "ko": "전형적인 병렬 풀업 함정이네요! 황금 체크리스트를 꼭 기억하세요: 버스당 풀업 저항은 딱 한 쌍만 두고, Rp(min)과 Rp(max)를 둘 다 계산하세요. 커패시턴스가 늘어나면 100kHz로 낮추는 것도 방법인데, 상승 시간이 1µs로 넉넉해져서 200pF에서도 Rp(max)가 약 5.9kΩ까지 올라갑니다!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "And if I really have to run lots of chips or long cables, I'll add active pull-up accelerators or segment the bus with a redriver—and always check for hidden pull-ups on sensor modules!",
+          "ko": "그리고 칩이 많거나 케이블이 긴 경우엔 액티브 풀업이나 리드라이버로 버스를 분할하고, 센서 모듈에 숨은 풀업 저항이 붙어 있는지도 꼭 먼저 확인할게요!"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "1. I2C 버스에서 풀업 저항의 최댓값(Rp(max))을 결정짓는 핵심 물리적 제약 조건은?",
+          "options": [
+            "IC 핀이 LOW로 끌어내릴 수 있는 최대 싱크 전류(IOL, 보통 3 mA)",
+            "오픈 드레인 구조에서 버스 커패시턴스(Cb)를 충전하는 RC 상승 시간(rise time, tr) 규격",
+            "I2C 슬레이브 주소의 7비트 길이 제한"
+          ],
+          "answer": 1,
+          "explain": "I2C는 오픈 드레인 방식이라 HIGH 복귀가 풀업 저항과 버스 커패시턴스(Cb)의 RC 시정수에 좌우됩니다. TI SLVA689 공식 Rp(max) = tr / (0.8473 × Cb)에 따라 저항이 너무 크면 상승 시간이 규격(Fast Mode 300 ns 등)을 위반합니다."
+        },
+        {
+          "q": "2. 3.3 V Fast Mode(400 kHz, 허용 상승 시간 300 ns)에서 버스 커패시턴스(Cb)가 400 pF에 도달했을 때, 3 mA 수동 풀업 저항만으로 규격을 만족할 수 없는 이유는?",
+          "options": [
+            "계산상 Rp(max)는 약 885 Ω인데, 3 mA 싱크 전류 한계에 따른 Rp(min)은 약 967 Ω이어서 유효 저항 구간이 사라지기 때문",
+            "3.3 V 전원에서는 400 kHz 클럭 주파수를 절대 생성할 수 없기 때문",
+            "커패시턴스가 400 pF이면 저항값이 무한대여야 상승 시간이 짧아지기 때문"
+          ],
+          "answer": 0,
+          "explain": "Rp(min) = (3.3 - 0.4) / 3 mA ≈ 967 Ω이고, Rp(max) = 300 ns / (0.8473 × 400 pF) ≈ 885 Ω입니다. 최댓값이 최솟값보다 작아지므로 수동 저항만으로는 두 조건을 동시에 만족할 수 없어 버스 분할이나 액티브 풀업, 클럭 하향이 필요합니다."
+        },
+        {
+          "q": "3. 원문 EE StackExchange 질문자가 여러 PCF8575 모듈을 한 버스에 연결했을 때 겪은 치명적인 실수와 해결책은?",
+          "options": [
+            "각 모듈에 내장된 10 kΩ 풀업 저항이 병렬로 겹쳐 실효 저항이 너무 낮아졌고, 불필요한 풀업 트레이스를 긁어내 제거했다.",
+            "I2C 핀에 풀다운 저항을 달아야 했는데 풀업 저항을 잘못 달아서 모두 쇼트시켰다.",
+            "전원 전압을 3.3 V에서 24 V로 높여서 상승 시간을 단축했다."
+          ],
+          "answer": 0,
+          "explain": "시중 브레이크아웃 모듈에는 종종 4.7~10 kΩ 풀업 저항이 기본 내장되어 있습니다. 여러 보드를 병렬 연결하면 합성 저항이 급감해 싱크 전류 한계를 초과할 수 있으므로, 버스당 한 쌍의 풀업만 남기고 나머지는 제거해야 합니다."
+        }
+      ],
+      "writingDrill": {
+        "promptKo": "버스 커패시턴스가 커지면 상승 시간 규격을 맞추기 위해 풀업 저항을 낮춰야 하지만, 싱크 전류 한계를 넘지 않도록 버스당 풀업 저항은 한 쌍만 유지해야 한다.",
+        "hints": [
+          "bus capacitance",
+          "meet the rise time spec",
+          "sink current limit"
+        ],
+        "sampleAnswer": "As bus capacitance increases, you need a lower pull-up resistor to meet the rise time spec, but keep only one pair of pull-ups per bus so you don't exceed the sink current limit."
+      }
     }
   ]
 }
