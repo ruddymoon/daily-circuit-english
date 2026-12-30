@@ -1612,6 +1612,182 @@
         ],
         "sampleAnswer": "Adding an isolation resistor restores phase margin with capacitive loads, but it can introduce a DC error when driving a resistive load."
       }
+    },
+    {
+      "id": "ep10",
+      "number": 10,
+      "date": "2026-12-31",
+      "category": "기초원리·포럼Q&A",
+      "duration": "약 2분 40초 (10분 루틴)",
+      "titleEn": "Oscilloscope Probe Ground Lead Ringing: Why Your Alligator Clip Lies",
+      "titleKo": "스코프에 찍힌 100 MHz 링잉, 사실은 프로브 악어 클립 때문? 그라운드 스프링의 위력",
+      "sourceName": "EE StackExchange & Teledyne LeCroy (App Note 016)",
+      "sourceUrl": "https://electronics.stackexchange.com/questions/228510/oscilloscope-probe-measure-squarewave",
+      "youtubeUrl": "https://www.youtube.com/watch?v=6rvRfdmgZ7I",
+      "docUrl": "",
+      "summary": [
+        "동축 케이블에선 깨끗한데 10x 프로브에서만 링잉이 뜨는 이유: EE StackExchange 사례에서 FPGA 출력을 50 Ω 동축 케이블로 재면 깨끗했지만 250 MHz 10x 프로브로 찍자 심한 오버슈트와 링잉이 나타났습니다. 주범은 약 1 nH/mm(인치당 ~25 nH)의 기생 인덕턴스를 갖는 긴 악어 클립 접지선(ground lead)이 프로브 입력 커패시턴스와 직렬 LC 공진 회로를 만들었기 때문입니다.",
+        "Teledyne LeCroy 실측 수치 (98 MHz 가짜 공진 & 17.4% 오버슈트): 7인치(~17.8 cm) 접지선의 인덕턴스(약 175 nH)가 전형적인 15 pF 프로브 커패시턴스와 만나면 fres = 1/(2π√(175 nH × 15 pF)) ≈ 98 MHz에서 직렬 공진을 일으킵니다. LeCroy의 1 MHz 구형파(1 ns 엣지) 측정에서 7인치 접지선은 무려 17.4%의 가짜 오버슈트와 2.27 ns로 부풀려진 상승 시간을 만들었고, 150 nH만 되어도 100 MHz에서 94 Ω의 직렬 리액턴스로 작용해 주변 RF 노이즈까지 안테나처럼 끌어당깁니다.",
+        "실무 측정 수칙 (회로보다 측정 셋업부터 디버깅): 고속 엣지·전원 리플 측정 시에는 ① 긴 악어 클립과 갈고리 팁(sprung hook)을 빼고, ② 짧은 그라운드 스프링(ground spring)을 프로브 배럴에 끼워 신호 핀 바로 옆 GND에 밀착시키고, ③ 10x 감쇠비·프로브 보상(compensation)을 먼저 점검하세요. 접지선을 멀리 옮겼을 때 링잉이 커지면 회로 고장이 아니라 측정 아티팩트(probe artifact)입니다."
+      ],
+      "vocab": [
+        {
+          "term": "ground lead",
+          "meaning": "접지 리드선 (오실로스코프 프로브에 달린 악어 클립형 검정 선)",
+          "tip": "보통 15~18 cm 길이로 150~175 nH의 기생 인덕턴스를 추가해 고속 파형에 가짜 링잉을 만듭니다."
+        },
+        {
+          "term": "ground spring",
+          "meaning": "그라운드 스프링 (프로브 팁 바로 옆 배럴에 끼우는 초단거리 코일형 접지 클립)",
+          "tip": "전원 리플이나 MHz급 클럭·스위칭 엣지를 정확히 측정할 때 악어 클립 대신 반드시 쓰는 핵심 액세서리입니다."
+        },
+        {
+          "term": "overshoot and ringing",
+          "meaning": "오버슈트와 링잉 (목표 전압을 지나쳐 튄 뒤 감쇠 진동하는 현상)",
+          "tip": "파형 이상 보고 시 실제 회로 문제인지 프로브 공진인지 구분할 때 가장 자주 쓰는 세트 표현입니다."
+        },
+        {
+          "term": "probe compensation",
+          "meaning": "프로브 보상 (10x 프로브 내부 가변 커패시터를 조절해 주파수 응답을 평탄하게 맞추는 작업)",
+          "tip": "측정 전 스코프 전면의 1 kHz 구형파 캘리브레이터에 연결해 엣지가 직각으로 평탄한지 확인합니다."
+        },
+        {
+          "term": "measurement artifact",
+          "meaning": "측정 아티팩트 (실제 회로에는 없지만 프로브·배선 셋업이 만들어낸 가짜 파형/노이즈)",
+          "tip": "디버깅 리뷰에서 '이게 진짜 보드 노이즈가 아니라 프로브가 만든 허상이다'라고 지적할 때 정확한 용어입니다."
+        },
+        {
+          "term": "inductive loop",
+          "meaning": "유도성 루프 (신호 팁과 접지선 사이 면적이 넓어져 인덕턴스와 노이즈 유입을 키우는 폐루프)",
+          "tip": "그라운드 스프링으로 루프 면적을 줄이면 공진 주파수가 수백 MHz 위로 밀려나고 자기장 유도 노이즈도 사라집니다."
+        },
+        {
+          "term": "debug the measurement setup",
+          "meaning": "측정 셋업(장비·프로브·접지)부터 먼저 점검·디버깅하다",
+          "tip": "파형이 이상할 때 보드에 스너버나 부품을 땜질하기 전에 가장 먼저 확인해야 할 엔지니어링 철칙입니다."
+        }
+      ],
+      "script": [
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Alex, look at this crazy post on Electrical Engineering Stack Exchange—an engineer probed an FPGA output pin with a 50-ohm coax cable and got a super clean square wave, then probed the exact same pin with a 250-megahertz 10x probe and saw huge overshoot and ringing!",
+          "ko": "Alex, EE 스택익스체인지에 올라온 이 황당한 글 좀 보세요—어떤 엔지니어가 FPGA 출력 핀을 50Ω 동축 케이블로 찍었더니 엄청 깨끗한 구형파였는데, 똑같은 핀을 250MHz 10x 프로브로 찍자 심한 오버슈트와 링잉이 떴대요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Oh, classic bench mystery! The probe itself is fine—it's almost certainly that sneaky black alligator clip ground lead forming an inductive loop!",
+          "ko": "아, 전형적인 실험실 미스터리네요! 프로브 자체는 멀쩡하고, 십중팔구 그 교묘한 검정 악어 클립 접지선이 유도성 루프를 만든 거예요!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Wait—how can a tiny 6- or 7-inch ground wire possibly ruin a 250-megahertz scope measurement?",
+          "ko": "잠깐—고작 15~18cm짜리 작은 접지선이 어떻게 250MHz 스코프 측정을 망쳐놓을 수 있죠?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Remember the rule of thumb: wire adds roughly 1 nanohenry of inductance per millimeter, or about 25 nanohenries per inch. So a 7-inch ground lead adds around 175 nanohenries—and that sits right in series with the probe's input capacitance!",
+          "ko": "경험 법칙을 기억하세요: 전선은 1mm당 약 1nH, 인치당 약 25nH의 인덕턴스를 만듭니다. 그래서 7인치 접지선은 약 175nH를 추가하고, 그게 프로브 입력 커패시턴스와 딱 직렬로 연결되는 거죠!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Wait—inductance plus capacitance equals a series LC resonant tank right inside my probe!",
+          "ko": "잠깐—인덕턴스에 커패시턴스가 합쳐지면 제 프로브 안에 직렬 LC 공진 탱크가 생기는 거네요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Exactly! Teledyne LeCroy did the math in App Note 016: 175 nanohenries resonating with a typical 15-picofarad probe hits roughly 98 megahertz! Any fast edge excites that resonance and paints fake ringing all over your screen.",
+          "ko": "정확해요! Teledyne LeCroy 앱노트 016 계산을 보면 175nH와 전형적인 15pF 프로브가 만나 약 98MHz에서 공진합니다! 빠른 엣지가 들어올 때마다 그 공진을 건드려서 화면에 가짜 링잉을 잔뜩 그려놓는 거죠."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Ninety-eight megahertz! How bad is the error in real numbers?",
+          "ko": "98MHz라고요! 실제 수치로 보면 오차가 얼마나 심한가요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "When LeCroy measured a clean 1-megahertz square wave with a 1-nanosecond edge using a 7-inch ground lead, the scope showed 17.4 percent fake overshoot—and bloated the measured rise time to 2.27 nanoseconds! Plus, even 150 nanohenries acts like 94 ohms of reactance at 100 megahertz, turning your ground loop into an RF antenna.",
+          "ko": "LeCroy가 1ns 엣지의 깨끗한 1MHz 구형파를 7인치 접지선으로 찍어보니, 무려 17.4%의 가짜 오버슈트가 뜨고 상승 시간도 2.27ns로 부풀어 올랐어요! 게다가 겨우 150nH만 있어도 100MHz에선 94Ω 리액턴스로 작용해 접지 루프가 RF 안테나가 되어버립니다."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Whoa! And in the Stack Exchange thread, when the engineer moved the ground clip even farther away, the ringing got worse—classic proof it was a measurement artifact, not the FPGA!",
+          "ko": "우와! 게다가 스택익스체인지 글에서도 질문자가 접지 클립을 더 멀리 옮겼더니 링잉이 더 심해졌거든요—FPGA 문제가 아니라 측정 아티팩트라는 결정적 증거네요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Bingo! So the author dug into the lab drawer, pulled off the sprung hook and alligator lead, popped on a tiny ground spring right next to the probe tip—and bam, the clean waveform came right back!",
+          "ko": "정답입니다! 그래서 질문자가 실험실 서랍을 뒤져서 갈고리 팁과 악어 클립을 떼고 프로브 팁 바로 옆에 조그만 그라운드 스프링을 끼웠더니—짠, 깨끗한 파형이 그대로 돌아왔죠!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Because the short spring slashes loop inductance way down and pushes the resonant frequency far above our signal's edge energy! Anything else I should double-check first?",
+          "ko": "짧은 스프링이 루프 인덕턴스를 확 줄여서 공진 주파수를 신호 엣지 에너지 대역보다 훨씬 위로 밀어 올려주니까요! 그 전에 또 먼저 체크할 게 있을까요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Always check your probe compensation on the scope's square-wave calibrator and make sure the 10x attenuation setting matches the channel. Don't start soldering snubbers or blaming your PCB until you trust your probing!",
+          "ko": "스코프의 구형파 캘리브레이터로 프로브 보상 상태를 항상 확인하고, 10x 감쇠비 설정이 채널과 맞는지 보세요. 프로빙을 신뢰하기 전에는 섣불리 스너버를 납땜하거나 PCB 탓을 하지 마세요!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Golden rule for episode ten: when a waveform looks wrong, debug the measurement setup before you debug the circuit!",
+          "ko": "10회차 황금 법칙이네요: 파형이 이상해 보이면 회로를 디버깅하기 전에 측정 셋업부터 먼저 디버깅하라!"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "1. 오실로스코프 프로브의 7인치(~175 nH) 악어 클립 접지선이 15 pF 프로브 커패시턴스와 만나 일으키는 직렬 공진 주파수는 약 얼마인가?",
+          "options": [
+            "약 98 kHz",
+            "약 9.8 MHz",
+            "약 98 MHz"
+          ],
+          "answer": 2,
+          "explain": "fres = 1 / (2π √(175 nH × 15 pF)) ≈ 98.2 MHz입니다. 고속 디지털 엣지나 스위칭 전원 노이즈에 포함된 100 MHz 부근 성분이 이 공진을 자극해 화면에 가짜 오버슈트와 링잉을 만들어냅니다."
+        },
+        {
+          "q": "2. 스코프 화면에 보이는 심한 링잉이 '실제 회로 문제'인지 '프로브 접지선이 만든 측정 아티팩트'인지 가장 빠르게 판별하는 A/B 테스트 방법은?",
+          "options": [
+            "접지 클립을 빼고 긴 악어 클립 대신 프로브 팁 바로 옆 그라운드 스프링(ground spring)을 대보며 링잉 크기·주파수 변화를 비교한다.",
+            "프로브 스위치를 10x에서 1x로 바꾸고 접지선을 1 m 연장해서 찍어본다.",
+            "무조건 출력단에 RC 스너버 저항을 납땜하고 파형이 없어지는지 본다."
+          ],
+          "answer": 0,
+          "explain": "동일한 신호 핀을 잰 상태에서 접지 경로만 짧은 그라운드 스프링으로 바꿨을 때 링잉이 사라지거나 주파수가 크게 올라가면, 긴 접지선 인덕턴스가 만든 측정 아티팩트(measurement artifact)입니다."
+        },
+        {
+          "q": "3. Teledyne LeCroy 앱노트 실측에서 1 MHz 구형파(1 ns 엣지)를 7인치 접지선으로 측정했을 때 나타난 현상으로 올바른 것은?",
+          "options": [
+            "오버슈트가 0%로 완전히 사라지고 상승 시간이 0.1 ns로 빨라졌다.",
+            "17.4%의 가짜 오버슈트가 발생했고, 측정 상승 시간이 2.27 ns로 실제보다 크게 부풀려졌다.",
+            "DC 전압이 10배로 증폭되어 표시되었다."
+          ],
+          "answer": 1,
+          "explain": "긴 접지선의 기생 인덕턴스와 프로브 커패시턴스가 공진하면서 17.4%의 가짜 오버슈트와 2.27 ns의 부풀려진 상승 시간을 만들어내며, 150 nH만 되어도 100 MHz에서 94 Ω의 직렬 리액턴스로 작용해 RF 잡음을 유입시킵니다."
+        }
+      ],
+      "writingDrill": {
+        "promptKo": "파형이 이상해 보이면 회로를 디버깅하기 전에, 긴 접지선을 그라운드 스프링으로 교체해 측정 셋업부터 먼저 점검해야 한다.",
+        "hints": [
+          "debug the measurement setup",
+          "swap the long ground lead for a ground spring",
+          "before you debug the circuit"
+        ],
+        "sampleAnswer": "When a waveform looks wrong, swap the long ground lead for a ground spring and debug the measurement setup before you debug the circuit."
+      }
     }
   ]
 }
