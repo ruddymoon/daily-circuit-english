@@ -1788,6 +1788,188 @@
         ],
         "sampleAnswer": "When a waveform looks wrong, swap the long ground lead for a ground spring and debug the measurement setup before you debug the circuit."
       }
+    },
+    {
+      "id": "ep11",
+      "number": 11,
+      "date": "2027-01-01",
+      "category": "전원·아날로그",
+      "duration": "약 2분 40초 (10분 루틴)",
+      "titleEn": "Kelvin Sensing on a 2-Pad Shunt: How Solder Joints Cause a 22.8% Error",
+      "titleKo": "2단자 션트 저항으로 1% 정밀도? 솔더 저항이 만드는 22.8% 오차와 켈빈 패드 설계",
+      "sourceName": "Analog Devices (Analog Dialogue Vol. 46, Jun 2012)",
+      "sourceUrl": "https://www.analog.com/en/resources/analog-dialogue/articles/optimize-high-current-sensing-accuracy.html",
+      "youtubeUrl": "https://www.youtube.com/watch?v=ncALBr9AQws",
+      "docUrl": "",
+      "summary": [
+        "0.5 mΩ(2512, 3 W, 1%, ULRG3-2512-0M50-FLFSLT) 초저항 션트에 20 A를 흘릴 때(이상 전압 10 mV, 25°C·1초 이내 측정), 켈빈 센싱 없는 일반 2패드 측정은 솔더 저항 성분(+2.28 mV, 계산상 0.114 mΩ; 원문 본문 표기 0.144 mΩ) 때문에 12.28 mV(+22.8% 오차)가 찍힙니다.",
+        "고가 4단자 션트 대신 일반 2단자 저항을 유지한 채 패드를 분할(split pad)한 5가지 풋프린트(A~E)를 비교한 결과, 대칭 전류 흐름을 만드는 C 타입(외측 X 포인트 9.90 mV, 오차 1%)과 D 타입(10.06 mV, 오차 0.6%)이 최저 오차를 보였으며 실장 공차 여유까지 고려한 최적안은 C 타입(예상 오차 < 1%)입니다.",
+        "비대칭 패드(E 타입, 4~4.1% 오차)는 리플로우 시 솔더가 많은 쪽으로 부품이 쏠리므로 피해야 하며, 전류 저항 길이에 맞춰 패드 바깥쪽 끝단(outer extremity)에 비아를 뚫어 다른 층으로 센싱 라인을 빼야 메인 파워 플레인을 자르지 않고도 최고 정밀도를 얻습니다."
+      ],
+      "vocab": [
+        {
+          "term": "Kelvin sensing",
+          "meaning": "켈빈 센싱 (대전류 경로와 전압 측정 경로를 분리하는 4선식 센싱 기법)",
+          "tip": "mΩ 이하 저저항 션트에서 배선·솔더 저항의 전압 강하가 측정값에 섞이는 것을 원천 차단합니다."
+        },
+        {
+          "term": "split pad",
+          "meaning": "분할 패드 (2단자 저항의 랜드 패턴을 대전류용과 센싱용으로 쪼갠 4패드 풋프린트)",
+          "tip": "비싼 전용 4단자 션트 대신 저가 2단자 2512 저항으로 1% 이내 정밀도를 구현하는 실무 핵심 기법입니다."
+        },
+        {
+          "term": "solder joint resistance",
+          "meaning": "솔더 접합부 저항 (부품 리드와 PCB 패드 사이 납땜 층이 갖는 기생 저항)",
+          "tip": "수백 μΩ급 션트에서는 0.1 mΩ 수준의 솔더 저항만 더해져도 20% 이상 측정 오차가 발생합니다."
+        },
+        {
+          "term": "asymmetrical pad layout",
+          "meaning": "비대칭 패드 배치 (좌우·상하 솔더 면적이 균형을 이루지 못한 풋프린트)",
+          "tip": "리플로우 공정 중 용융 납의 표면장력 때문에 부품이 솔더가 많은 쪽으로 끌려가(pulling) 편심·오차를 유발합니다."
+        },
+        {
+          "term": "component placement tolerance",
+          "meaning": "부품 실장 공차 (SMT 마운터가 부품을 패드 위에 올려놓을 때 생기는 미세한 위치 편차)",
+          "tip": "단순 최저 오차(D: 0.6%)보다 실장 공차에 덜 민감한 대칭 구조(C: 1%)가 양산에 더 유리합니다."
+        },
+        {
+          "term": "outer extremity",
+          "meaning": "바깥쪽 끝단 (저항 패드 양쪽 가장 먼 외곽 모서리 지점)",
+          "tip": "제조사가 저항 전체 길이를 기준으로 저항값을 맞추기 때문에, 안쪽(Y)보다 바깥쪽(X) 측정점이 모든 패턴에서 오차가 작았습니다."
+        },
+        {
+          "term": "cut the power plane",
+          "meaning": "파워 플레인을 가르다 / 단절시키다 (센싱 트레이스를 같은 층으로 빼다 대전류 동박을 끊는 실수)",
+          "tip": "패드 외곽 끝단에 비아(via)를 내려 내층·배면으로 센싱 라인을 라우팅하면 대전류 경로를 해치지 않습니다."
+        }
+      ],
+      "script": [
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Happy New Year, Jamie! Kicking off 2027 with a classic Analog Dialogue article that saves you big bucks on high-current designs—using a cheap 2-pad shunt resistor for 4-wire Kelvin sensing.",
+          "ko": "새해 복 많이 받으세요, Jamie! 2027년 첫 회차는 대전류 설계 비용을 확 아껴주는 아날로그 다이얼로그 명문입니다—저가 2단자 션트 저항으로 4선식 켈빈 센싱을 구현하는 법이에요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Wait—can you really get accurate measurements without paying extra for a dedicated 4-terminal shunt resistor?",
+          "ko": "잠깐만요—비싼 전용 4단자 션트 저항을 따로 안 쓰고도 정말 정확한 전류 측정이 가능한가요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "You can, as long as your PCB pad layout is smart! Marcus O'Sullivan tested a 0.5-milliohm, 3-watt, 1-percent 2512 metal-alloy shunt at a calibrated 20 amps.",
+          "ko": "PCB 패드 레이아웃만 똑똑하게 짜면 가능합니다! Marcus O'Sullivan이 0.5 mΩ, 3 W, 1% 공차의 2512 메탈 얼로이 션트에 정확히 20 A를 흘려 테스트했어요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Let's do the quick math—20 amps times 0.5 milliohms should give an ideal voltage drop of exactly 10 millivolts, right?",
+          "ko": "암산해 볼게요—20 A 곱하기 0.5 mΩ이니까 이상적인 전압 강하는 딱 10 mV가 나와야 맞죠?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Spot on! They kept the board at 25 degrees C and measured in under one second so self-heating stayed below 1 degree. When they probed the standard 2-pad layout without Kelvin sensing, they read 12.28 millivolts!",
+          "ko": "정확해요! 보드를 25°C로 유지하고 자체 발열이 1°C 이하로 남게 1초 안에 측정했는데요. 켈빈 센싱 없이 일반 2패드 상단에서 찍었더니 무려 12.28 mV가 나왔어요!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Whoa, 12.28 instead of 10 millivolts? That's a 22.8 percent error just from solder joint resistance!",
+          "ko": "우와, 10 mV 대신 12.28 mV라니? 솔더 접합부 저항 하나만으로 무려 22.8% 오차가 난 거네요!"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Exactly! When the resistor is only half a milliohm, roughly a tenth of a milliohm of solder is huge. So the trick is a split pad approach—separating the high-current path from the low-current sense path.",
+          "ko": "맞아요! 저항 자체가 0.5 mΩ밖에 안 되니까 0.1 mΩ 남짓한 솔더 저항도 엄청 크게 먹히는 거죠. 그래서 해결책은 대전류 경로와 미소 센싱 경로를 분리하는 분할 패드(split pad) 방식입니다."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "So where you tap the sense lines on those split pads must matter too. Didn't he test five different footprints, A through E?",
+          "ko": "그럼 그 분할 패드 중 어디서 센싱 라인을 따는지도 중요하겠네요. A부터 E까지 5가지 풋프린트를 비교하지 않았나요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "He did! Standard 4-wire footprint A still had 3.2 to 4.5 percent error, and elongated pads B hit 4.5 to 5 percent. Footprint D got down to 0.6 percent, measuring 10.06 millivolts.",
+          "ko": "네! 표준 4선식 A 타입은 아직 3.2~4.5% 오차가 났고, 안쪽으로 길게 늘인 B 타입은 4.5~5%였어요. 반대로 D 타입은 10.06 mV로 0.6% 오차까지 떨어졌습니다."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Oh, nice! So D wins—or is there a manufacturing catch with that footprint?",
+          "ko": "오, 좋네요! 그럼 D가 1등인가요—아니면 양산 제조상 함정이 숨어 있나요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Good catch! ADI actually recommends footprint C, which hit 9.90 millivolts—right at 1 percent error—because its symmetrical current flow handles component placement tolerance better than D.",
+          "ko": "좋은 질문이에요! 실제로 ADI가 추천한 최적안은 9.90 mV로 딱 1% 오차가 나온 C 타입입니다. 양쪽 대칭 전류 흐름 덕분에 D보다 부품 실장 공차에 훨씬 강하거든요."
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "And what about footprint E, that hybrid asymmetrical pad layout?",
+          "ko": "그럼 하이브리드 비대칭 패드였던 E 타입은 어땠나요?"
+        },
+        {
+          "speaker": "Alex",
+          "role": "Senior EE",
+          "en": "Total trap! It gave 4 to 4.1 percent error, and during reflow the part gets pulled toward the pad with more solder. Always avoid asymmetrical pad layouts!",
+          "ko": "완전 함정이죠! 오차도 4~4.1%였고, 리플로우 때 부품이 솔더가 더 많은 패드 쪽으로 끌려가요. 비대칭 패드 배치는 무조건 피해야 합니다!"
+        },
+        {
+          "speaker": "Jamie",
+          "role": "Circuit Designer",
+          "en": "Got it! Put the sense tap at the outer extremity of the pad, drop vias straight to another layer so we don't cut the power plane, and check footprint C on our next shunt layout!",
+          "ko": "딱 정리됐네요! 센싱 탭은 패드 바깥쪽 끝단(outer extremity)에 두고, 메인 파워 플레인을 자르지 않게 바로 비아로 다른 층으로 빼면서 다음 션트 설계엔 C 타입을 확인하겠습니다!"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "1. 0.5 mΩ 2512 션트 저항에 20 A를 흘릴 때(이상 전압 10 mV), 켈빈 센싱 없이 일반 2패드 상단에서 측정된 전압과 오차는?",
+          "options": [
+            "10.06 mV (0.6% 오차)",
+            "12.28 mV (22.8% 오차)",
+            "9.90 mV (1% 오차)"
+          ],
+          "answer": 1,
+          "explain": "0.5 mΩ 초저항에서는 솔더 접합부 저항이 전체 저항의 큰 비중을 차지해, 켈빈 센싱 없는 일반 2패드 측정 시 12.28 mV(+22.8% 오차, 원문 본문 언급 22%)가 측정됩니다."
+        },
+        {
+          "q": "2. ADI 실험의 5가지 풋프린트(A~E) 중, D 타입(0.6%)과 유사한 최저 오차(1%)를 내면서도 부품 실장 공차(placement tolerance)에 가장 유리해 최종 권장된 패턴은?",
+          "options": [
+            "풋프린트 C (양쪽 대칭 분할 패드)",
+            "풋프린트 E (비대칭 하이브리드 패드)",
+            "풋프린트 B (내측 연장 패드)"
+          ],
+          "answer": 0,
+          "explain": "풋프린트 C는 패드 양측으로 대칭 전류 흐름을 만들어 외측 포인트(X)에서 9.90 mV(오차 1%)를 기록하며, 실장 편차 민감도가 낮아 예상 오차 1% 미만의 최적 패턴으로 권장됩니다. 반면 E 같은 비대칭 패드는 리플로우 시 부품 쏠림을 유발합니다."
+        },
+        {
+          "q": "3. 메탈 얼로이 저저항 션트의 켈빈 센싱 트레이스를 PCB에 배선할 때 올바른 설계 원칙은?",
+          "options": [
+            "센싱 탭을 패드 가장 안쪽(Y)에 붙이고 같은 층의 파워 플레인을 길게 가로질러 배선한다.",
+            "센싱 탭을 패드 바깥쪽 끝단(outer extremity, X)에 두고, 비아(via)를 내려 다른 층으로 배선해 메인 파워 플레인을 자르지 않는다.",
+            "한쪽 패드만 크게 키워 리플로우 시 부품이 자연스럽게 한쪽으로 쏠리게 유도한다."
+          ],
+          "answer": 1,
+          "explain": "제조사가 저항 전체 길이를 기준으로 저항값을 산정하므로 모든 테스트 패턴에서 바깥쪽(X) 측정점이 안쪽(Y)보다 정확했고, 외곽 끝단에 비아를 두어 타 층으로 빼야 대전류 파워 플레인 단절을 막을 수 있습니다."
+        }
+      ],
+      "writingDrill": {
+        "promptKo": "0.5 mΩ 션트를 쓸 때는 솔더 저항 때문에 오차가 20% 넘게 튈 수 있으니, 분할 패드 켈빈 센싱을 적용하고 센싱 라인은 비아로 다른 층으로 빼야 한다.",
+        "hints": [
+          "solder joint resistance",
+          "split pad Kelvin sensing",
+          "avoid cutting the main power plane"
+        ],
+        "sampleAnswer": "When using a 0.5-milliohm shunt, solder joint resistance can push the error over 20 percent, so use split pad Kelvin sensing and route the sense traces via vias to avoid cutting the main power plane."
+      }
     }
   ]
 }
